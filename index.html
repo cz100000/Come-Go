@@ -64,6 +64,7 @@
 </button>
 </div>
 </section>
+<button aria-label="Pause und Kommentar für heute" class="quick-add-btn floating-quick-add today-coffee-quick home-pressable" id="todayQuickBtn" type="button"><svg aria-hidden="true" class="coffee-glyph icon" viewBox="0 0 24 24"><path d="M5 7h11v7a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5Z"></path><path d="M16 9h2a3 3 0 0 1 0 6h-2M4 21h14"></path></svg></button>
 <button aria-label="Eintrag für heute öffnen" class="quick-add-btn floating-quick-add today-floating-quick home-pressable" id="quickAddBtn" type="button"><span aria-hidden="true" class="plus-glyph"></span></button>
 </section>
 <section aria-label="Zeiten" class="screen" id="times">
@@ -96,7 +97,7 @@
 </section>
 <section aria-labelledby="vacationOverviewTitle" class="card vacation-overview-card">
 <div class="vacation-overview-head"><div><h2 class="card-title" id="vacationOverviewTitle">Urlaub</h2><p>Jahreskonto und Monatsverlauf</p></div><select aria-label="Urlaubsjahr" id="vacationYear"></select></div>
-<div class="vacation-chart-legend" aria-hidden="true"><span><i class="taken"></i>Genommen</span><span><i class="planned"></i>Geplant</span></div>
+<div class="vacation-quota-summary" id="vacationQuotaSummary"></div><div class="vacation-guard" id="vacationGuard"></div><div class="vacation-chart-legend" aria-hidden="true"><span><i class="taken"></i>Genommen</span><span><i class="planned"></i>Geplant</span></div>
 <div aria-label="Urlaubsverlauf Januar bis Dezember" class="vacation-chart" id="vacationChart" role="img"></div>
 <div aria-live="polite" class="vacation-detail" id="vacationDetail"></div>
 <button class="dialog-action dialog-action-secondary vacation-manage-btn" id="openVacationManager" type="button">Alle Urlaube anzeigen</button>
@@ -106,6 +107,7 @@
 <div class="report-controls"><div class="report-date-shell"><input aria-label="Datum für Tagesbericht" id="reportDay" type="date"/></div><button id="dayReportBtn" type="button">Tagesbericht</button></div>
 <button class="report-entry" id="monthReportBtn" type="button"><span aria-hidden="true" class="report-icon"><svg class="icon" viewbox="0 0 24 24"><rect height="15" rx="2" width="16" x="4" y="5"></rect><path d="M8 3v4M16 3v4M4 9h16M8 13h2M14 13h2M8 17h2M14 17h2"></path></svg></span><span><b>Monatsbericht</b><small>Detaillierter Bericht und PDF</small></span><span class="chev">›</span></button>
 <button class="report-entry" id="yearReportBtn" type="button"><span aria-hidden="true" class="report-icon"><svg class="icon" viewbox="0 0 24 24"><rect height="15" rx="2" width="16" x="4" y="5"></rect><path d="M8 3v4M16 3v4M4 9h16M8 13h8M8 17h8"></path></svg></span><span><b>Jahresbericht</b><small>Detaillierter Bericht und PDF</small></span><span class="chev">›</span></button>
+<button class="report-entry" id="vacationReportBtn" type="button"><span aria-hidden="true" class="report-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M7 4h10v16H7z"></path><path d="M9 8h6M9 12h6M9 16h4"></path></svg></span><span><b>Urlaubsbericht</b><small>Jahresbezogener Urlaubskonto-Bericht und PDF</small></span><span class="chev">›</span></button>
 <input hidden="" id="reportMonth" type="month"/><select hidden="" id="reportYear"></select>
 </div>
 <div class="action-list">
@@ -248,6 +250,7 @@
 
 <div class="modal-actions unified-card-footer canonical-card-footer"><button class="cancel" data-close="entryModal" type="button">Abbrechen</button><button class="save" id="saveSingleEntry" type="button">Speichern</button></div></div>
 </div>
+<div aria-labelledby="todayQuickTitle" aria-modal="true" class="modal" id="todayQuickModal" role="dialog"><div class="sheet unified-card-shell today-quick-sheet"><div class="unified-card-head"><span class="unified-card-head-spacer"></span><div class="unified-card-title-wrap"><h2 id="todayQuickTitle">Pause &amp; Kommentar</h2><div class="unified-card-context">Schnelleinträge für heute</div></div><button aria-label="Schließen" class="close-btn" data-close="todayQuickModal" type="button">×</button></div><div class="unified-card-body today-quick-popup-body"><div class="field"><label for="todayQuickPause">Pause (Minuten)</label><input id="todayQuickPause" inputmode="numeric" min="0" step="1" type="number"/></div><div class="field"><label for="todayQuickComment">Kommentar für heute</label><textarea id="todayQuickComment" rows="4" placeholder="Optionaler Kommentar"></textarea></div></div><div class="unified-card-footer"><button class="cancel" data-close="todayQuickModal" type="button">Abbrechen</button><button class="save" id="todayQuickSave" type="button">Speichern</button></div></div></div>
 <div aria-labelledby="pauseModalTitle" aria-modal="true" class="modal" id="pauseModal" role="dialog">
 <div class="sheet canonical-card-shell">
 <div class="unified-card-head canonical-card-head"><span aria-hidden="true" class="unified-card-head-spacer"></span><div class="unified-card-title-wrap"><h2 id="pauseModalTitle">Pause bearbeiten</h2></div><button aria-label="Pausendialog schließen" class="close-btn" data-close="pauseModal" type="button">×</button></div><div class="unified-card-body canonical-card-body"><div class="field"><label for="quickPause">Pause für heute (Minuten)</label><input id="quickPause" inputmode="numeric" min="0" step="1" type="number"/></div></div>

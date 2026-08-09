@@ -1,0 +1,10 @@
+V5.54
+- 16,5 Tage Übertrag 2025 nach 2026; 07.–28.01.2026 = 16 Tage Übertragsverbrauch, Rest 0,5.
+- 30 Tage Anspruch 2026 separat.
+- Urlaub 14./15./23./30.12.2026 ergänzt.
+- Wochenend-Urlaube 22.03., 26.04., 23.08., 04.10., 11.10., 27.12.2025 entfernt.
+- Urlaubsgraph mit Kontingentzeile, Wächter und dynamischer Detailansicht.
+- Urlaubsbericht pro Jahr inkl. PDF.
+- Monats-/Jahresberichte behalten Urlaub.
+- Kaffeetassen-Schnellbutton links: Pause + Kommentar in einer Popup-Karte.
+- Plus-Button auf Heute/Zeiten positionsgleich.
