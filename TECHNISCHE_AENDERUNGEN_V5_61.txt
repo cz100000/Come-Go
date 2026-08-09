@@ -1,0 +1,25 @@
+TECHNISCHE ÄNDERUNGEN – V5.61 DYNAMISCHE URLAUBSSKALA
+
+1. Urlaubsgrafik vollständig wertbasiert skaliert
+- Balkenhöhen werden nicht mehr in JavaScript über feste Pixelhöhen berechnet.
+- Genommen, Geplant und Verfügbar werden als Prozentwerte derselben automatisch bestimmten Y-Achse gerendert.
+- Der gestapelte Monatsbalken bleibt erhalten: Genommen unten, Geplant darüber.
+
+2. Automatische Y-Achse
+- Neue zentrale Funktion vacationChartAxis(rawMax).
+- Achsenmaximum wird aus dem höchsten tatsächlich darzustellenden Wert bestimmt.
+- Skalenschritte werden automatisch auf sinnvolle 1/2/5-Schritte je Größenordnung gerundet.
+- Beispiel 2026: höchster Monatswert 18 Tage -> Achse 0–20 in 5-Tage-Schritten.
+
+3. Zahlenposition
+- Der Zahlenwert sitzt dynamisch unmittelbar oberhalb des tatsächlichen Balkenendes.
+- Kleine Werte behalten ihre mathematisch proportionale Balkenhöhe; nur die Beschriftung bleibt unabhängig davon lesbar.
+
+4. Gemeinsamer Plotbereich
+- Y-Achse, horizontale Gitternetzlinien und alle 13 Balken verwenden exakt denselben vertikalen Plotbereich.
+- Keine abweichenden mobilen Pixelhöhen für die Balkenfläche mehr.
+
+5. Unverändert
+- Urlaubskontoberechnung und vacationMetricsForYear() wurden nicht verändert.
+- Genommen = grün, Geplant = blau, Verfügbar = orange bleiben erhalten.
+- Monatsauswahl, Gesamtkonto, Urlaubsliste und Berichte bleiben funktional unverändert.

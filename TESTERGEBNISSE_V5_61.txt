@@ -1,0 +1,37 @@
+TESTERGEBNISSE – V5.61
+
+A. Syntax / Paket
+- app.js: Node-Syntaxprüfung bestanden.
+- sw.js: Node-Syntaxprüfung bestanden.
+- manifest.webmanifest: gültiges JSON.
+- App-Version: 5.61.
+- Service-Worker-Cache: v5-61-2026-08-09.
+
+B. Datenintegrität
+- Referenzbackup gegenüber V5.60 byte-identisch.
+- Backup: 1.148 gespeicherte day objects, 1.796 Arbeitszeitbuchungen.
+- Urlaubsdaten wurden durch die Änderung nicht migriert oder verändert.
+
+C. Urlaub 2026
+- Genommen: 25 Tage.
+- Geplant: 4 Tage.
+- Höchster Monatswert: Januar mit 18 Tagen.
+- Verfügbar gemäß bestehender Kontologik: 17,5 Tage.
+- Automatische Graphachse für diesen Datenbestand: 0–20 Tage, Schrittweite 5 Tage.
+
+D. Dynamische Skalierung
+- Keine festen 126-Pixel-Balkenberechnungen mehr in renderVacationOverview().
+- Balken Genommen, Geplant und Verfügbar verwenden Prozentwerte derselben axisMax-Größe.
+- Zahlenposition wird aus demselben Prozentwert wie das Balkenende berechnet.
+- Y-Achse und Gitternetz verwenden denselben Plotbereich wie die Balken.
+- Kleine Werte erhalten keine künstliche Mindest-Balkenhöhe.
+
+E. Achsen-Funktion – Stichproben
+- Maximum 0,5 -> Achse 0–0,5 / Schritt 0,1.
+- Maximum 7,5 -> Achse 0–8 / Schritt 2.
+- Maximum 17,5 -> Achse 0–20 / Schritt 5.
+- Maximum 18 -> Achse 0–20 / Schritt 5.
+- Maximum 46,5 -> Achse 0–50 / Schritt 10.
+
+Hinweis:
+Ein echter iOS-Safari-Gerätetest bleibt wie bei den Vorversionen ein externer Praxistest. Die Änderung selbst betrifft ausschließlich die Graphdarstellung; Datenmodell und Urlaubskontologik wurden nicht geändert.
