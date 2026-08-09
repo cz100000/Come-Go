@@ -1,0 +1,6 @@
+V5.56 – Urlaubsansicht Feinschliff
+- „Geplant“ im Balken und in der Legende konsequent Apple-Blau (#0A84FF)
+- „Verfügbar“ als eigene dritte Kategorie in Orange (#FF9F0A) inkl. Legende
+- Unterer Urlaubskontoblock trennt verbrauchten und geplanten Jahresanspruch
+- Überschriftsbereich über dem Graphen weiter reduziert
+- interne App-Version und Service-Worker-Cache auf 5.56 korrigiert

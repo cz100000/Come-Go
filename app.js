@@ -4,7 +4,7 @@ const STORAGE_BACKUP_KEYS=[1,2,3].map(n=>`${STORAGE_KEY}-backup-${n}`);
 const STORAGE_CORRUPT_KEY=STORAGE_KEY+'-corrupt';
 const BACKUP_FORMAT='arbeitszeit-pwa-backup';
 const TRACKING_START_DATE='2022-11-01';
-const APP_VERSION='5.54';
+const APP_VERSION='5.56';
 const CURRENT_SCHEMA=14;
 const IMPORT_DATA_VERSION=5;
 const CALCULATION_VERSION=2;
@@ -1855,3 +1855,44 @@ renderVacationOverview=function(){
   renderVacationManager();
 };
 document.addEventListener('DOMContentLoaded',()=>{ const t=$('vacationReportBtn')?.querySelector('small'); if(t)t.textContent='Jahresbericht und PDF zum Urlaub'; });
+
+
+/* V5.56 – Urlaub: geplant separat und Kategorien farblich eindeutig */
+vacationQuotaBreakdown=function(year){
+  const s=vacationSummary(year),prev=year-1;
+  let carryTaken=0,carryPlanned=0,annualTaken=0,annualPlanned=0;
+  for(const r of s.records){
+    for(const d of r.days){
+      const u=absenceDuration(d)==='half'?0.5:1;
+      const planned=d.date>todayKey();
+      const carry=vacationQuotaSourceForDay(d,year)===`carryover-${prev}`;
+      if(carry){ if(planned)carryPlanned+=u; else carryTaken+=u; }
+      else { if(planned)annualPlanned+=u; else annualTaken+=u; }
+    }
+  }
+  const carryUsed=carryTaken+carryPlanned,annualUsed=annualTaken+annualPlanned;
+  return {...s,carryTaken,carryPlanned,annualTaken,annualPlanned,carryUsed,annualUsed,
+    carryRemaining:s.ent.carryover-carryUsed,
+    annualRemaining:s.ent.days-annualUsed,
+    totalRemaining:s.total-carryUsed-annualUsed};
+};
+renderVacationDetail=function(year,s,monthData){
+  const q=vacationQuotaBreakdown(year),month=vacationChartSelection.month,detail=$('vacationDetail');
+  if(!detail)return;
+  if(month===null){
+    detail.innerHTML=`<h3>Urlaubskonto ${year}</h3>
+      <div><span>Übertrag ${year-1}</span><strong>${formatVacationDays(q.ent.carryover)}</strong></div>
+      <div><span>Übertrag verbraucht</span><strong>${formatVacationDays(q.carryTaken)}</strong></div>
+      ${q.carryPlanned?`<div><span>Übertrag geplant</span><strong class="planned-value">${formatVacationDays(q.carryPlanned)}</strong></div>`:''}
+      <div><span>Übertrag verbleibend</span><strong class="${q.carryRemaining<0?'red':'green'}">${formatVacationDays(q.carryRemaining)}</strong></div>
+      <div><span>Anspruch ${year}</span><strong>${formatVacationDays(q.ent.days)}</strong></div>
+      <div><span>Anspruch verbraucht</span><strong>${formatVacationDays(q.annualTaken)}</strong></div>
+      <div><span>Anspruch geplant</span><strong class="annual-planned-value">${formatVacationDays(q.annualPlanned)}</strong></div>
+      <div><span>Anspruch verbleibend</span><strong class="${q.annualRemaining<0?'red':'green'}">${formatVacationDays(q.annualRemaining)}</strong></div>
+      <div class="vacation-total-row"><span>Gesamt verbleibend</span><strong class="${q.totalRemaining<0?'red':'available-value'}">${formatVacationDays(q.totalRemaining)}</strong></div>`;
+    return;
+  }
+  const range=vacationMonthRange(year,month),m=monthData[month],affected=q.records.filter(r=>r.days.some(d=>d.date>=range.from&&d.date<=range.to)),used=q.records.flatMap(r=>r.days).filter(d=>d.date<=range.to).reduce((n,d)=>n+(absenceDuration(d)==='half'?0.5:1),0),remaining=q.total-used;
+  detail.innerHTML=`<div class="vacation-detail-head"><h3>${new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric'}).format(new Date(year,month,1))}</h3><button type="button" class="vacation-overall-link" id="vacationShowOverall">Gesamtkonto</button></div><div><span>Genommen</span><strong>${formatVacationDays(m.taken)}</strong></div><div><span>Geplant</span><strong class="planned-value">${formatVacationDays(m.planned)}</strong></div><div class="vacation-periods"><span>Zeiträume / Kontingent</span><strong>${affected.length?affected.map(r=>`${vacationRecordLabel(r)} · ${vacationRecordQuotaLabel(r,year)}`).join('<br>'):'Keine'}</strong></div><div><span>Gesamt verfügbar danach</span><strong class="${remaining<0?'red':'available-value'}">${formatVacationDays(remaining)}</strong></div>`;
+  $('vacationShowOverall').addEventListener('click',()=>{vacationChartSelection={year,month:null};renderVacationOverview()});
+};

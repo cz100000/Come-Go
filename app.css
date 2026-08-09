@@ -1588,3 +1588,11 @@ body.modal-open #today .today-quick-actions{visibility:hidden}
   .vacation-month b{font-size:7px}
   .vacation-month .vacation-value{font-size:9px}
 }
+
+
+/* V5.56 – eindeutige Urlaubskategorien */
+.vacation-chart-legend i.planned,.vacation-bars i.planned{background:#0A84FF!important}
+.vacation-chart-legend i.remaining{background:#FF9F0A!important}
+.vacation-bars i.remaining{background:#FF9F0A!important;border:0!important}
+.vacation-detail .planned-value,.vacation-detail .annual-planned-value{color:#0A84FF!important}
+.vacation-detail .available-value{color:#C86D00!important}

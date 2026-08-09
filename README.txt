@@ -1,1 +1,1 @@
-Basis: V5.55
+Arbeitszeit-PWA V5.56 – Urlaubskategorien und Kontenaufteilung
