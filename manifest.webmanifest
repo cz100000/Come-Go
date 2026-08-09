@@ -1,6 +1,6 @@
 {
-  "name": "Arbeitszeit PWA V5.54",
-  "short_name": "Arbeitszeit 5.54",
+  "name": "Arbeitszeit PWA V5.55",
+  "short_name": "Arbeitszeit 5.55",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f7f8fb",
@@ -28,5 +28,5 @@
     }
   ],
   "description": "Offline-Arbeitszeiterfassung mit optimierter Heute-Seite, Tagescockpit, Zukunftsstatus, Urlaubskonto und Berichten.",
-  "version": "5.54"
+  "version": "5.55"
 }

@@ -1784,3 +1784,74 @@ function saveTodayQuickCard(){const pause=Math.max(0,Math.round(Number($('todayQ
 guardedModalIds.add('todayQuickModal');
 document.addEventListener('DOMContentLoaded',()=>{$('todayQuickBtn')?.addEventListener('click',openTodayQuickCard);$('todayQuickSave')?.addEventListener('click',saveTodayQuickCard);$('vacationReportBtn')?.addEventListener('click',()=>openMobileReport('vacation'))});
 
+
+/* V5.55 – Urlaubsgraph aufgeräumt, breiter und mit Restbalken */
+function vacationYearOptions(){
+  const entitlementYears=Object.keys(vacationEntitlements()||{}).map(Number).filter(Number.isFinite);
+  const recordYears=Object.keys(state.days||{}).filter(k=>dayAbsenceCode(state.days[k])==='vacation').map(k=>Number(String(k).slice(0,4))).filter(Number.isFinite);
+  const minYear=Math.min(2022, earliestYear(), ...(entitlementYears.length?entitlementYears:[2022]), ...(recordYears.length?recordYears:[2022]));
+  const maxYear=Math.max(...(entitlementYears.length?entitlementYears:[new Date().getFullYear()]), ...(recordYears.length?recordYears:[new Date().getFullYear()]));
+  const years=[];
+  for(let y=maxYear;y>=minYear;y--)years.push(y);
+  return years;
+}
+function vacationChartLabelShort(key){return ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'][key]||'Verf.'}
+function vacationChartLabelLong(key){return ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][key]||'Verfügbar'}
+renderVacationOverview=function(){
+  const yearSel=$('vacationYear');
+  if(!yearSel)return;
+  const years=vacationYearOptions();
+  const fallbackYear=years[0]||new Date().getFullYear();
+  let selected=Number(yearSel.value)||fallbackYear;
+  if(!years.includes(selected))selected=fallbackYear;
+  yearSel.innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join('');
+  yearSel.value=String(selected);
+  const summary=vacationSummary(selected);
+  const breakdown=vacationQuotaBreakdown(selected);
+  if(vacationChartSelection.year!==selected)vacationChartSelection={year:selected,month:null};
+  if($('vacationQuotaSummary'))$('vacationQuotaSummary').innerHTML='';
+  if($('vacationGuard'))$('vacationGuard').innerHTML='';
+  const monthData=Array.from({length:12},(_,month)=>{
+    let taken=0,planned=0;
+    for(const record of summary.records){
+      for(const day of record.days){
+        if(Number(day.date.slice(5,7))-1!==month)continue;
+        const units=absenceDuration(day)==='half'?0.5:1;
+        if(day.date<=todayKey())taken+=units; else planned+=units;
+      }
+    }
+    return {month,taken,planned,total:taken+planned};
+  });
+  const extraBar={key:'remaining',month:null,taken:0,planned:0,remaining:Math.max(0,breakdown.totalRemaining),total:Math.max(0,breakdown.totalRemaining)};
+  const chartItems=[...monthData.map(item=>({...item,key:item.month})),extraBar];
+  const rawMax=Math.max(1,...chartItems.map(item=>item.total));
+  const axisMax=rawMax<=5?5:rawMax<=10?10:rawMax<=15?15:rawMax<=20?20:Math.ceil(rawMax/5)*5;
+  const ticks=[]; for(let v=axisMax;v>=0;v-=5)ticks.push(v);
+  const bars=chartItems.map(item=>{
+    const takenHeight=item.taken/axisMax*126;
+    const plannedHeight=item.planned/axisMax*126;
+    const remainingHeight=(item.remaining||0)/axisMax*126;
+    const isRemaining=item.key==='remaining';
+    const selectedMonth=!isRemaining && vacationChartSelection.month===item.month;
+    const selectedOverall=isRemaining && vacationChartSelection.month===null;
+    const isSelected=selectedMonth||selectedOverall;
+    const value=item.total>0?formatVacationNumber(item.total):'';
+    const parts=isRemaining
+      ? `<i class="remaining" style="height:${remainingHeight}px"></i>`
+      : `${item.taken>0?`<i class="taken" style="height:${takenHeight}px"></i>`:''}${item.planned>0?`<i class="planned" style="height:${plannedHeight}px"></i>`:''}`;
+    const aria=isRemaining
+      ? `Verfügbar: ${formatVacationDays(item.total)}`
+      : `${vacationChartLabelLong(item.month)}: ${formatVacationDays(item.taken)} genommen, ${formatVacationDays(item.planned)} geplant`;
+    return `<button type="button" class="vacation-month ${isSelected?'selected':''} ${isRemaining?'overall-bar':''}" data-vacation-key="${isRemaining?'remaining':item.month}" aria-pressed="${isSelected}" aria-label="${esc(aria)}"><span class="vacation-value">${esc(value)}</span><span class="vacation-bars"><span class="vacation-stack">${parts}</span></span><b>${esc(isRemaining?'Verf.':vacationChartLabelShort(item.month))}</b></button>`;
+  }).join('');
+  $('vacationChart').setAttribute('aria-label','Urlaubsverlauf Januar bis Dezember mit verbleibendem Urlaub');
+  $('vacationChart').innerHTML=`<div class="vacation-axis" aria-hidden="true">${ticks.map(v=>`<span style="top:${(axisMax-v)/axisMax*100}%">${formatVacationNumber(v)} T.</span>`).join('')}</div><div class="vacation-gridlines" aria-hidden="true">${ticks.map(v=>`<i style="top:${(axisMax-v)/axisMax*100}%"></i>`).join('')}</div><div class="vacation-months">${bars}</div>`;
+  $('vacationChart').querySelectorAll('[data-vacation-key]').forEach(button=>button.addEventListener('click',()=>{
+    const key=button.dataset.vacationKey;
+    vacationChartSelection={year:selected,month:key==='remaining'?null:(vacationChartSelection.month===Number(key)?null:Number(key))};
+    renderVacationOverview();
+  }));
+  renderVacationDetail(selected,summary,monthData);
+  renderVacationManager();
+};
+document.addEventListener('DOMContentLoaded',()=>{ const t=$('vacationReportBtn')?.querySelector('small'); if(t)t.textContent='Jahresbericht und PDF zum Urlaub'; });

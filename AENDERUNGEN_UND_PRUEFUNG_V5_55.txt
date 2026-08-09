@@ -1,0 +1,8 @@
+V5.55 – Urlaubsgraph überarbeitet
+- obere Kennzahlen-/Hinweisblöcke über dem Urlaubsgraphen entfernt
+- Urlaubsgraph auf breitere, gestapelte Monatsbalken umgestellt
+- zusätzlicher Balken „Verf.“ für verbleibenden Urlaub nach Dezember
+- Werte direkt an den Balken eingeblendet
+- Diagrammhöhe vergrößert
+- Dropdown-Jahre auf tatsächlich vorhandene/sinnvolle Jahre begrenzt
+- Erklärungstext beim Urlaubsbericht auf einzeilige Kurzfassung gekürzt
