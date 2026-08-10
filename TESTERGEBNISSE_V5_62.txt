@@ -1,0 +1,25 @@
+TESTERGEBNISSE – V5.62
+
+Syntax / Struktur
+- app.js: node --check bestanden.
+- sw.js: node --check bestanden.
+- manifest.webmanifest: gültiges JSON.
+
+Heute – Pausenstatus
+- Pausenzeile wird nur für pauseMinutes > 0 erzeugt.
+- Beispielanzeige: „Pause 45 Min.“.
+- Zeile steht unmittelbar vor dem Tagessaldo.
+- Bei 0 Minuten wird kein DOM-Element für den Pausenstatus erzeugt.
+
+Layout
+- 393 × 852: kein horizontales Overflow im isolierten Layouttest.
+- 350 × 760: kein horizontales Overflow im isolierten Layouttest.
+- Pausenzeile nutzt die 32-px-Kompaktgeometrie des Tagessaldos.
+
+Restschattierung
+- Computed Style der unteren Navigation auf body.today-fixed: box-shadow = none.
+- Kaffee-/Plus-Button behalten ihre eigenen Schatten und ihre bestehende Position.
+
+Fachlogik / Daten
+- Keine Berechnungs-, Urlaubs-, Zeitkonto-, Migrations- oder Exportlogik verändert.
+- Datenmodell unverändert.

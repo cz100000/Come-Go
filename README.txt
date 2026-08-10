@@ -1,19 +1,11 @@
-Arbeitszeit PWA V5.61 – Dynamische Urlaubsskala
+Arbeitszeit PWA V5.62 – Pausenstatus und Schattenfix
 
-Basis: V5.59 Migration & Single-Source Cleanup.
-Ziel dieses Builds ist ausschließlich technische Konsolidierung ohne Redesign oder fachliche Änderung.
+Basis: V5.61.
 
-Start: index.html
-Offline-PWA-Assets: index.html, app.css, imported-data.js, app.js, manifest.webmanifest und die drei PNG-Icons.
+Änderungen:
+- kompakte Pausenanzeige auf der Heute-Seite unter den erfassten Buchungen
+- Anzeige nur bei tatsächlich erfasster Pause
+- graue Restschattierung der unteren Navigation auf der Heute-Seite entfernt
+- alter ungenutzter .today-actions-card-CSS-Rest entfernt
 
-Enthalten:
-- aktuelle Anwendung V5.61
-- Referenzbackup vom 09.08.2026
-- technische Änderungsdokumentation
-- Testergebnisse
-
-V5.61 – Änderung gegenüber V5.60
-- Urlaubsgrafik vollständig dynamisch/wertbasiert skaliert.
-- Automatische Y-Achse mit sinnvollen Skalenstufen.
-- Genommen, Geplant und Verfügbar nutzen denselben Maßstab.
-- Zahlen stehen dynamisch am tatsächlichen Balkenende.
+Die fachliche Daten- und Berechnungslogik wurde nicht verändert.

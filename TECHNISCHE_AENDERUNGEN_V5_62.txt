@@ -1,0 +1,20 @@
+TECHNISCHE ÄNDERUNGEN – V5.62
+
+1. Heute – Pausenstatus
+- Unter den erfassten Kommen-/Gehen-Buchungen wird bei einer manuellen Pause > 0 Minuten eine schmale Statuszeile angezeigt.
+- Darstellung: „Pause“ links, „xx Min.“ rechts.
+- Die Zeile verwendet dieselbe kompakte Grundgeometrie wie der Tagessaldo.
+- Bei 0 Minuten wird keine Pausenzeile erzeugt; dadurch entsteht kein zusätzlicher Leerraum.
+
+2. Heute – Restschattierung unter den Schnellaktionsbuttons
+- Der Schatten der unteren Navigation wird ausschließlich auf der Heute-Seite deaktiviert.
+- Damit kann kein nach oben auslaufender grauer Navigationsschatten mehr direkt unter Kaffee-/Plus-Button erscheinen.
+- Position, Größe und eigene Schatten der beiden Schnellaktionsbuttons bleiben unverändert.
+
+3. Legacy-CSS
+- Die nicht mehr verwendeten Regeln für .today-actions-card wurden entfernt.
+
+4. Versionierung
+- App-Version auf 5.62 erhöht.
+- Manifest auf 5.62 aktualisiert.
+- Service-Worker-Cache auf v5-62-2026-08-10 aktualisiert.

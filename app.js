@@ -4,7 +4,7 @@ const STORAGE_BACKUP_KEYS=[1,2,3].map(n=>`${STORAGE_KEY}-backup-${n}`);
 const STORAGE_CORRUPT_KEY=STORAGE_KEY+'-corrupt';
 const BACKUP_FORMAT='arbeitszeit-pwa-backup';
 const TRACKING_START_DATE='2022-11-01';
-const APP_VERSION='5.61';
+const APP_VERSION='5.62';
 const CURRENT_SCHEMA=14;
 const IMPORT_DATA_VERSION=5;
 const CALCULATION_VERSION=2;
@@ -469,8 +469,10 @@ return `<button type="button" class="today-timeline-row ${entry.type}" onclick="
 }).join('');
 const empty=!entries.length?`<button type="button" class="today-timeline-empty" onclick="openTodayInTimes()"><span><b>Noch keine Buchungen</b><small>${esc(hasFullAbsence(d)?'Für die heutige Abwesenheit sind keine Arbeitszeitbuchungen erforderlich.':'Starte den Tag mit „Kommen“.')}</small></span><span aria-hidden="true">›</span></button>`:'';
 const balance=liveTodayBalanceMinutes(d),balanceClass=balance>0?'positive':balance<0?'negative':'neutral';
+const pauseMinutes=Math.max(0,Number(d.pauseMinutes)||0);
+const pauseRow=pauseMinutes>0?`<div class="today-balance-row today-pause-row" aria-live="polite"><span>Pause</span><b>${pauseMinutes} Min.</b></div>`:'';
 const saldo=`<div class="today-balance-row ${balanceClass}" aria-live="polite"><span>Tagessaldo</span><b>${formatDuration(balance)} Std.</b></div>`;
-$('todayCaptureList').innerHTML=`<div class="today-timeline">${empty||rows}</div>${saldo}`;
+$('todayCaptureList').innerHTML=`<div class="today-timeline">${empty||rows}</div>${pauseRow}${saldo}`;
 }
 function openTodayInTimes(){openDayEditor(todayKey())}
 function playBookingSound(type){
