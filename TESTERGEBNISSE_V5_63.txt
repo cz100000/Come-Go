@@ -1,0 +1,47 @@
+ARBEITSZEIT-PWA V5.63 – TESTERGEBNISSE
+Prüfdatum: 11.08.2026
+Vergleichsbasis: V5.62
+
+1. DATEI-/SYNTAXPRÜFUNG
+PASS  app.js: Node.js-Syntaxprüfung.
+PASS  imported-data.js: Node.js-Syntaxprüfung.
+PASS  sw.js: Node.js-Syntaxprüfung.
+PASS  manifest.webmanifest: gültiges JSON, Version 5.63.
+PASS  index.html: 202 IDs, keine doppelten IDs.
+PASS  app.css: CSS-Struktur parserseitig ohne Top-Level-Syntaxfehler.
+PASS  Alle 9 im Service Worker referenzierten Offline-Assets vorhanden.
+PASS  Keine alte Versionskennung 5.62 in app.js, Manifest oder Service Worker.
+
+2. BACKUP-/DATENINTEGRITÄT
+PASS  Backup-Metadaten: Schema 14, dayCount 1.148, recordCount 1.798.
+PASS  Tatsächliche Buchungszahl im Backup: 1.798.
+PASS  Alle vergangenen Werktage 20.07.–10.08.2026 besitzen entweder vollständige Buchungspaare oder eine Abwesenheit.
+PASS  06.08. und 07.08.2026 sind Urlaub; 08.08./09.08. Wochenende.
+PASS  10.08.2026: Kommen 10:37 -> 10:40, Gehen 18:43 -> 18:40, Pause 30 Minuten.
+PASS  embedded imported-data.js enthält exakt alle 1.140 Backup-Tagobjekte ab Trackingstart 01.11.2022.
+PASS  embedded imported-data.js enthält alle 1.798 Buchungen.
+PASS  IMPORTED_SETTINGS ist exakt identisch mit state.settings des Backups.
+PASS  Frische Installation erzeugt den aktuellen Datenstand einschließlich 10.08.2026.
+
+3. FACHLICHE REGRESSION V5.62 -> V5.63
+PASS  Migrierter Zustand mit demselben Backup JSON-identisch.
+PASS  10.08.2026: Brutto 480 Min., Netto 450 Min., Soll 480 Min., Differenz -30 Min.
+PASS  Zeitkonto bis 10.08.2026: 10.312 Minuten in V5.62 und V5.63 identisch.
+PASS  Kommen 09:31 -> 09:35.
+PASS  Gehen 17:59 -> 17:55.
+PASS  Exakte Fünf-Minuten-Werte bleiben unverändert.
+PASS  Urlaub 2026 unverändert: 46,5 verfügbar / 25 genommen / 4 geplant / 17,5 verbleibend.
+
+4. UI-/LAYOUT-STRUKTURPRÜFUNG
+PASS  Wochenkarten: reduzierte Mindesthöhe/Paddings/Abstände im zentralen Wochenlayout.
+PASS  Zeiten-Seite setzt eigene shadowless-Klasse; Bottom-Navigation dort ohne grauen Tabbar-Schatten.
+PASS  Tag-Editor: zweispaltige begrenzte Felder, vergrößerter Grid-Abstand und zentrale Time-Input-Ausrichtung implementiert.
+PASS  Tag-Editor: kompakter Zustand für Pause/Abwesenheit/Kommentar bei geöffnetem Buchungseditor implementiert.
+PASS  „Pause & Kommentar“: feste große Mindesthöhe durch kompakte inhaltsorientierte Geometrie ersetzt.
+PASS  Heute: vertikale Abstände reduziert, Kommen-/Gehen-Zeilenhöhen unverändert.
+PASS  Hauptseiten-Topabstand vereinheitlicht.
+
+5. TESTGRENZE DER LAUFZEITUMGEBUNG
+HINWEIS  Ein echter visueller Chromium-/Safari-Lauf konnte für V5.63 in dieser Umgebung nicht ausgeführt werden, weil lokale/file-URLs administrativ blockiert werden.
+HINWEIS  Deshalb wird für V5.63 kein pixelgenauer Browser-Screenshotvergleich behauptet.
+HINWEIS  Der abschließende Praxistest auf dem realen iPhone/Safari bleibt empfohlen, insbesondere für die iOS-Time-Input-Zentrierung und die vollständige Wochenansicht mit eingeblendeten Wochenenden.

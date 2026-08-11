@@ -1,0 +1,21 @@
+ARBEITSZEIT-PWA V5.63 – EINGEBETTETER DATENSTAND
+
+Referenzbackup:
+Arbeitszeit_Backup_2026-08-11_07-05-21.json
+Export: 11.08.2026 07:05 Uhr lokaler Kontext
+Schema: 14
+Backup-Tagobjekte: 1.148
+Buchungen: 1.798
+
+Verbindlicher Trackingstart: 01.11.2022
+In imported-data.js eingebettet: 1.140 Tagobjekte ab 01.11.2022, 1.798 Buchungen.
+Die acht Backup-Objekte vor Trackingstart werden bewusst nicht als Startdaten eingebettet.
+
+Neuester abgeschlossener Arbeitstag:
+10.08.2026
+- Kommen tatsächlich 10:37 / dokumentiert 10:40
+- Gehen tatsächlich 18:43 / dokumentiert 18:40
+- Pause 30 Minuten
+- Tagesdifferenz nach aktueller Fachlogik: -00:30
+
+Aktueller Tag 11.08.2026 ist im Backup noch ohne Buchung und wird nicht als vergangener fehlender Arbeitstag gewertet.

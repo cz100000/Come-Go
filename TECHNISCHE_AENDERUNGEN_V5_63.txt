@@ -1,0 +1,64 @@
+ARBEITSZEIT-PWA V5.63 – TECHNISCHE ÄNDERUNGEN
+Stand: 11.08.2026
+Basis: V5.62
+
+1. AKTUELLER DATENSTAND
+- Das Backup Arbeitszeit_Backup_2026-08-11_07-05-21.json wurde als neue Referenz geprüft und eingebettet.
+- Backup-Metadaten: Schema 14, 1.148 Tagobjekte, 1.798 Buchungen.
+- Der eingebettete Datenbestand beginnt weiterhin verbindlich am 01.11.2022; acht technisch irrelevante Vorstart-Feiertagsobjekte werden daher nicht in imported-data.js übernommen.
+- Alle übrigen 1.140 Tagobjekte und alle 1.798 Buchungen sind byte-/inhaltlich aus dem Backup übernommen.
+- Einstellungen wurden exakt aus dem Backup übernommen.
+- Letzter abgeschlossener Arbeitstag: 10.08.2026 mit Kommen 10:37 (dokumentiert 10:40), Gehen 18:43 (dokumentiert 18:40) und 30 Minuten Pause.
+
+2. ZEITEN – WOCHENANSICHT
+- Tageskarten moderat von 62 px auf 56 px Mindesthöhe reduziert.
+- Vertikales Innenpadding von 10 px auf 7 px reduziert.
+- Abstand zwischen Tageskarten von 7 px auf 5 px reduziert.
+- Status-Pills geringfügig kompakter gestaltet.
+- Ziel: sieben Tage einschließlich Wochenende im iPhone-Zielviewport ohne unnötiges vertikales Scrollen darstellen.
+- Inhalte, Schriftlogik und Statusberechnung wurden nicht verändert.
+
+3. ZEITEN – SCHATTEN ÜBER DER BOTTOM-NAVIGATION
+- Die bereits auf „Heute“ verwendete Schattenunterdrückung wird auch auf „Zeiten“ aktiviert.
+- Der Tabbar-Schatten wird auf der Zeiten-Seite entfernt, damit die dünne graue Restlinie unter dem schwebenden Plus-Button verschwindet.
+- Plus-Button, Position, Größe und eigener blauer Schatten bleiben unverändert.
+
+4. TAG BEARBEITEN – INLINE-EDITOR
+- Tatsächlich/Dokumentiert bleiben ein echtes zweispaltiges Grid mit begrenzbaren Spalten.
+- Grid-Abstand erhöht, Felder auf max-width:100% / min-width:0 abgesichert.
+- Zeitfelder auf iOS-freundliche 16 px Schriftgröße gesetzt, um Browser-Zoom zu vermeiden.
+- Zeitwerte horizontal und vertikal zentriert; WebKit-Date/Time-Innenstruktur zusätzlich zentral ausgerichtet.
+- Editor-Padding und Aktionsabstände reduziert.
+- Bearbeitungsbuttons kompakter gestaltet.
+- Buchungslistenbereich erhält mehr nutzbare Höhe, damit der Inline-Editor nicht unnötig einen eigenen Scrollbereich erzwingt.
+- Bei geöffnetem Buchungseditor werden Pause/Abwesenheit/Kommentar-Tabs kompakter dargestellt.
+- „Tag speichern“ bleibt als fester Footer erhalten.
+
+5. POPUP „PAUSE & KOMMENTAR“
+- Historisch zu große Mindesthöhe überschrieben.
+- Karte nun inhaltsorientiert mit deutlich geringerer Mindest-/Maximalhöhe.
+- Vertikale Innenabstände reduziert.
+- Kommentarfeld von 104 px auf 86 px reduziert.
+- Ziel: ca. 30–35 % kompaktere Darstellung ohne internen Scrollzwang.
+
+6. HEUTE – KOMPAKTERE VERTIKALE ANORDNUNG
+- Oberer App-Abstand auf 10 px vereinheitlicht, damit „Heute“ auf derselben Höhe wie andere Hauptseiten beginnt.
+- Abstand Titel/Datum zum Hauptbutton reduziert.
+- Abstand zwischen Hauptbutton, Trenn-/Folgebereich und „Heute erfasst“ reduziert.
+- Abstand „Heute erfasst“ zur Buchungskarte reduziert.
+- Kommen-/Gehen-Zeilen selbst wurden ausdrücklich nicht in ihrer Höhe verkleinert.
+- Ziel: zusätzlicher Platz für ein zweites Kommen-/Gehen-Paar plus Pause und Tagessaldo.
+
+7. VERSION / OFFLINE
+- App-Version auf 5.63 aktualisiert.
+- Manifest auf 5.63 aktualisiert.
+- Service-Worker-Cache auf v5-63-2026-08-11 aktualisiert.
+- Cache-Assetliste unverändert vollständig und ausschließlich auf PWA-Dateien begrenzt.
+
+NICHT VERÄNDERT
+- 5-Minuten-Rundungsregel.
+- Sollzeit- und Zeitkontologik.
+- Urlaubs-/Feiertagslogik.
+- Backup-/Import-/Exportdatenmodell.
+- Berichts- und PDF-/Excel-Fachlogik.
+- Zukunftsregeln für Buchungen und Abwesenheiten.
