@@ -1,13 +1,13 @@
-Arbeitszeit PWA V5.66 – Pausenlogik auf „Heute“
+Arbeitszeit PWA V5.67 – Dynamische „Heute erfasst“-Karte
 
-Basis: V5.65.
+Basis: V5.66.
 
-Änderungen:
-- Alle einzelnen Zeitbuchungen auf „Heute“ werden konsequent als „Kommen“ bzw. „Gehen“ dargestellt. Zwischenbuchungen heißen nicht mehr „Pause“ / „Pause Ende“.
-- Pausen zwischen einem „Gehen“ und dem folgenden „Kommen“ werden anhand der dokumentierten Uhrzeiten automatisch ermittelt und unten in einer einzigen Pausenzeile zusammengefasst.
-- Eine über die Kaffeetaste eingetragene manuelle Pause wird zur Gesamtpause addiert und platzsparend in derselben Zeile als „x Min. manuell“ ausgewiesen.
-- Bei vielen Tagesbuchungen scrollt nur die Buchungsliste innerhalb der Karte. Pausensumme und Tagessaldo bleiben unten sichtbar und werden nicht mehr von den schwebenden Schnellbuttons überlagert.
-- Automatisch erkannte Gehen→Kommen-Pausen zählen auf der Heute-Seite auch für den Mindestpausen-Countdown; die Arbeitszeit wird dadurch nicht doppelt gekürzt.
-- Höhe und Gestaltung der einzelnen Kommen-/Gehen-Zeilen bleiben unverändert.
+Änderung:
+Die Karte unter „Heute erfasst“ wächst wieder nur entsprechend der tatsächlich vorhandenen Buchungen. Bei wenigen Kommen-/Gehen-Buchungen bleibt sie kompakt. Erst wenn viele Buchungen den verfügbaren Raum überschreiten, wird ausschließlich die Buchungsliste innerhalb der Karte scrollbar. Pause und Tagessaldo bleiben fest sichtbar.
 
-Keine Änderung an Buchungsdaten, 5-Minuten-Rundung, Zeitkonto, Sollzeit, Urlaub oder Feiertagen.
+Unverändert aus V5.66:
+- Zwischenbuchungen werden als Kommen/Gehen dargestellt.
+- Gehen → nächstes Kommen wird als Buchungspause erkannt.
+- Manuelle Pause wird ohne zusätzliche Zeile in der Pausensumme ausgewiesen.
+- Buchungs-, Abwesenheits-, Urlaubs- und Zeitkontodaten wurden nicht verändert.
+- Kompakter verlustfreier JSON-Export bleibt erhalten.

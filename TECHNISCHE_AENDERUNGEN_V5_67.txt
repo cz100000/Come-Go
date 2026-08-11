@@ -1,0 +1,20 @@
+ARBEITSZEIT-PWA V5.67 – TECHNISCHE ÄNDERUNGEN
+
+1. Dynamische Höhe „Heute erfasst“
+- V5.66 hatte `.today-capture`, `.capture-list` und `.today-timeline` mit `flex:1` auf den gesamten Restplatz aufgezogen.
+- Dadurch entstand bei nur einer Buchung eine große leere weiße Fläche.
+- V5.67 setzt diese Bereiche wieder auf inhaltsabhängiges Wachstum (`flex:0 1 auto`).
+
+2. Scroll-Grenze bei vielen Buchungen
+- Die Buchungskarte hat nur noch eine Maximalhöhe.
+- Bis zu dieser Grenze wächst sie mit dem Inhalt.
+- Erst darüber wird ausschließlich `.today-timeline` scrollbar.
+- Pause und Tagessaldo sind nicht Bestandteil des Scrollbereichs und bleiben sichtbar.
+
+3. Platz für Schnellaktionen
+- Die bestehende Reserve unter der Karte bleibt bestehen, damit Kaffeetaste und Plus die Fußzeilen nicht überdecken.
+
+4. Versionierung
+- APP_VERSION, Manifest und Service-Worker-Cache auf 5.67 aktualisiert.
+
+Keine Änderung an Berechnungs-, Rundungs-, Urlaubs-, Abwesenheits- oder Datenlogik.

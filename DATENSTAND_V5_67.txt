@@ -1,0 +1,6 @@
+ARBEITSZEIT-PWA V5.67 – EINGEBETTETER DATENSTAND
+
+Der eingebettete Datenstand ist gegenüber V5.66 unverändert.
+Quelle bleibt das geprüfte Backup vom 11.08.2026 mit vollständigen Arbeitszeiten bis einschließlich 10.08.2026.
+
+V5.67 verändert keine Buchungs-, Abwesenheits- oder Urlaubsdaten.

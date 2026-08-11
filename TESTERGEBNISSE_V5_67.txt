@@ -1,0 +1,16 @@
+ARBEITSZEIT-PWA V5.67 – TESTERGEBNISSE
+
+PASS  JavaScript-Syntax von app.js geprüft.
+PASS  JavaScript-Syntax von sw.js geprüft.
+PASS  Manifest gültig; Version 5.67.
+PASS  Service-Worker verwendet neuen V5.67-Cache.
+PASS  Eingebetteter Datenbestand byte-identisch zu V5.66.
+PASS  JSON-Backup byte-identisch zu V5.66; 1.798 Buchungen / 1.148 Tage.
+PASS  Alte V5.66-Streckregel `flex:1` für die Heute-Karte entfernt.
+PASS  Karte wächst in V5.67 inhaltsabhängig (`flex:0 1 auto`).
+PASS  Maximalhöhe für viele Buchungen vorhanden.
+PASS  Nur die Buchungsliste besitzt vertikales Scrollen.
+PASS  Pause und Tagessaldo bleiben außerhalb des Scrollbereichs.
+
+Hinweis:
+Ein echter iPhone-Safari-/PWA-Gerätetest kann in dieser Laufzeitumgebung nicht ersetzt werden. Die Änderung ist auf den betroffenen CSS-Bereich beschränkt; Daten- und Berechnungslogik wurden nicht verändert.
