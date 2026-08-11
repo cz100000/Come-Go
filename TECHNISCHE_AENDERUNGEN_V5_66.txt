@@ -1,0 +1,24 @@
+ARBEITSZEIT-PWA V5.66 – TECHNISCHE ÄNDERUNGEN
+
+1. Heute-Timeline
+- renderTodayCapture() benennt jeden Eintrag ausschließlich nach seinem Typ: in = Kommen, out = Gehen.
+- Die frühere UI-Sonderbenennung „Pause“ / „Pause Ende“ für Zwischenbuchungen entfällt.
+
+2. Pausenanzeige
+- Neue Hilfsfunktion derivedBookingPauseMinutes(entries, 'logged').
+- Sie summiert die Zeitdifferenzen zwischen jedem dokumentierten Gehen und dem unmittelbar folgenden dokumentierten Kommen.
+- d.pauseMinutes bleibt unverändert das Feld für die separat/manuell eingetragene Pause.
+- Anzeige: Gesamtpause = Buchungspausen + manuelle Pause.
+- Bei manueller Pause erscheint der Zusatz „x Min. manuell“ in derselben Zeile.
+- Für den Heute-Countdown zählen die automatisch erkannten Buchungspausen ebenfalls zur erfüllten Mindestpause.
+- Die Nettoarbeitszeit wird nicht doppelt reduziert: Buchungspausen sind bereits durch Gehen/Kommen aus den Arbeitsintervallen ausgeschlossen; nur die separate manuelle Pause wird zusätzlich von der Arbeitszeit abgezogen.
+- Es werden keine Datenfelder umgeschrieben und keine Berechnungsgrundlagen des Zeitkontos geändert.
+
+3. Platzmanagement auf Heute
+- today-capture und capture-list nutzen den verbleibenden Platz im festen Heute-Viewport.
+- Nur .today-timeline ist vertikal scrollbar.
+- Pause und Tagessaldo sind nicht Teil des Scrollbereichs und bleiben sichtbar.
+- 38 px zusätzlicher unterer Freiraum der Capture-Sektion hält die festen Summenzeilen oberhalb der schwebenden Kaffeetassen-/Plus-Aktionen.
+
+4. Versionierung
+- APP_VERSION, Manifest und Service-Worker-Cache auf 5.66 aktualisiert.

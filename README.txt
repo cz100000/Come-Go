@@ -1,13 +1,13 @@
-Arbeitszeit PWA V5.63 – UI-Kompaktierung und Datenstand bis 10.08.2026
+Arbeitszeit PWA V5.66 – Pausenlogik auf „Heute“
 
-Basis: V5.62.
+Basis: V5.65.
 
 Änderungen:
-- Wochenansicht mit sieben Tagen kompakter, damit die aktuelle Woche inkl. Wochenende im iPhone-16-Zielviewport ohne unnötiges Scrollen sichtbar bleibt
-- Restschattierung über der unteren Navigation auch auf „Zeiten“ entfernt
-- Tagescockpit: Zeitfelder sauber getrennt und auf iOS horizontal/vertikal zentriert; Inline-Editor kompakter und mit größerem nutzbarem Buchungsbereich
-- „Pause & Kommentar“-Popup deutlich inhaltsnäher und niedriger
-- Heute-Seite: vertikale Abstände halbiert/komprimiert, Buchungszeilen selbst unverändert; Seitentitel an übrige Hauptseiten angeglichen
-- aktuelles Backup vom 11.08.2026 als eingebettete Datenbasis übernommen; vollständiger Arbeitszeitstand bis einschließlich 10.08.2026
+- Alle einzelnen Zeitbuchungen auf „Heute“ werden konsequent als „Kommen“ bzw. „Gehen“ dargestellt. Zwischenbuchungen heißen nicht mehr „Pause“ / „Pause Ende“.
+- Pausen zwischen einem „Gehen“ und dem folgenden „Kommen“ werden anhand der dokumentierten Uhrzeiten automatisch ermittelt und unten in einer einzigen Pausenzeile zusammengefasst.
+- Eine über die Kaffeetaste eingetragene manuelle Pause wird zur Gesamtpause addiert und platzsparend in derselben Zeile als „x Min. manuell“ ausgewiesen.
+- Bei vielen Tagesbuchungen scrollt nur die Buchungsliste innerhalb der Karte. Pausensumme und Tagessaldo bleiben unten sichtbar und werden nicht mehr von den schwebenden Schnellbuttons überlagert.
+- Automatisch erkannte Gehen→Kommen-Pausen zählen auf der Heute-Seite auch für den Mindestpausen-Countdown; die Arbeitszeit wird dadurch nicht doppelt gekürzt.
+- Höhe und Gestaltung der einzelnen Kommen-/Gehen-Zeilen bleiben unverändert.
 
-Fachliche Berechnungslogik, 5-Minuten-Rundung, Urlaubskonto und Berichte wurden nicht verändert.
+Keine Änderung an Buchungsdaten, 5-Minuten-Rundung, Zeitkonto, Sollzeit, Urlaub oder Feiertagen.

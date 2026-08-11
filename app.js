@@ -4,7 +4,7 @@ const STORAGE_BACKUP_KEYS=[1,2,3].map(n=>`${STORAGE_KEY}-backup-${n}`);
 const STORAGE_CORRUPT_KEY=STORAGE_KEY+'-corrupt';
 const BACKUP_FORMAT='arbeitszeit-pwa-backup';
 const TRACKING_START_DATE='2022-11-01';
-const APP_VERSION='5.63';
+const APP_VERSION='5.66';
 const CURRENT_SCHEMA=14;
 const IMPORT_DATA_VERSION=5;
 const CALCULATION_VERSION=2;
@@ -393,8 +393,8 @@ const last=entries.at(-1);if(last?.type==='in'&&isClock(last.logged||last.actual
 return Math.max(0,gross);
 }
 function countdownSnapshot(d,now=new Date()){
-const target=targetMinutesForDate(d?.date||todayKey(),d),requiredWork=target,gross=liveGrossMinutes(d,now),manualPause=Math.max(0,Number(d?.pauseMinutes)||0),workedNet=Math.max(0,gross-manualPause),breakBasis=Math.max(requiredWork,workedNet),requiredBreak=minimumBreakMinutes(breakBasis),pauseRemaining=Math.max(0,requiredBreak-manualPause),remainingWork=Math.max(0,requiredWork-workedNet),achieved=requiredWork>0&&remainingWork===0&&pauseRemaining===0,entries=d?.entries||[],active=entries.at(-1)?.type==='in';
-return{target,requiredWork,gross,workedNet,manualPause,requiredBreak,pauseRemaining,remainingWork,achieved,active,hasEntries:entries.length>0,progress:requiredWork?Math.min(1,workedNet/requiredWork):0,overtime:Math.max(0,workedNet-requiredWork),now};
+const entries=d?.entries||[],target=targetMinutesForDate(d?.date||todayKey(),d),requiredWork=target,gross=liveGrossMinutes(d,now),manualPause=Math.max(0,Number(d?.pauseMinutes)||0),bookingPause=derivedBookingPauseMinutes(entries),totalPause=bookingPause+manualPause,workedNet=Math.max(0,gross-manualPause),breakBasis=Math.max(requiredWork,workedNet),requiredBreak=minimumBreakMinutes(breakBasis),pauseRemaining=Math.max(0,requiredBreak-totalPause),remainingWork=Math.max(0,requiredWork-workedNet),achieved=requiredWork>0&&remainingWork===0&&pauseRemaining===0,active=entries.at(-1)?.type==='in';
+return{target,requiredWork,gross,workedNet,manualPause,bookingPause,totalPause,requiredBreak,pauseRemaining,remainingWork,achieved,active,hasEntries:entries.length>0,progress:requiredWork?Math.min(1,workedNet/requiredWork):0,overtime:Math.max(0,workedNet-requiredWork),now};
 }
 function stopConfetti(){
 clearTimeout(uiState.confettiTimer);uiState.confettiTimer=null;
@@ -450,8 +450,8 @@ const projected=new Date(snap.now.getTime()+(snap.remainingWork+snap.pauseRemain
 end.textContent=snap.active?`Ende voraussichtlich ${time} Uhr`:`Bei sofortigem Weiterarbeiten: ${time} Uhr`;
 }
 if(snap.requiredBreak===0)pause.textContent='Keine Mindestpause erforderlich.';
-else if(snap.manualPause>=snap.requiredBreak)pause.textContent=`Pause: ${snap.manualPause} Min. erfasst · Mindestpause erfüllt`;
-else pause.textContent=`Pause: ${snap.manualPause} von ${snap.requiredBreak} Min. erfüllt`;
+else if(snap.totalPause>=snap.requiredBreak)pause.textContent=`Pause: ${snap.totalPause} Min. erfasst · Mindestpause erfüllt`;
+else pause.textContent=`Pause: ${snap.totalPause} von ${snap.requiredBreak} Min. erfüllt`;
 if(allowCelebrate)maybeCelebrateCountdown(snap);
 }
 function updateClock(){
@@ -460,18 +460,28 @@ if(document.body.classList.contains('today-fixed')){updateTodayPunchState();upda
 }
 
 function liveTodayBalanceMinutes(d,now=new Date()){const target=targetMinutesForDate(d?.date||todayKey(),d),worked=Math.max(0,liveGrossMinutes(d,now)-(Number(d?.pauseMinutes)||0));return worked-target}
+function derivedBookingPauseMinutes(entries,field='logged'){
+entries=entries||[];if(entries.length<3)return 0;
+const timeline=normalizedEntryTimeline(entries,field);if(!timeline)return 0;
+let total=0;
+for(let i=1;i<entries.length-1;i+=2){
+if(entries[i]?.type!=='out'||entries[i+1]?.type!=='in')continue;
+total+=Math.max(0,timeline[i+1]-timeline[i]);
+}
+return total;
+}
 function renderTodayCapture(d){
 const entries=d.entries||[],count=entries.length;$('todayBookingCount').textContent=`${count} ${count===1?'Eintrag':'Einträge'}`;
-const rows=entries.map((entry,index)=>{
-const isFirst=index===0,isLast=index===entries.length-1;
-let label;if(entry.type==='in')label=isFirst?'Kommen':'Pause Ende';else label=isLast&&entries.length%2===0?'Gehen':'Pause';
+const rows=entries.map(entry=>{
+const label=entry.type==='out'?'Gehen':'Kommen';
 const documented=entry.logged||roundLogged(entry.actual,entry.type),actual=entry.actual||documented,showActual=actual&&documented&&actual!==documented;
 return `<button type="button" class="today-timeline-row ${entry.type}" onclick="openTodayInTimes()" aria-label="${esc(label)} um ${esc(documented)} unter Zeiten öffnen"><span class="today-timeline-line" aria-hidden="true"><i></i></span><span class="today-timeline-time">${esc(documented)}</span><span class="today-timeline-copy"><b>${esc(label)}</b>${showActual?`<small>Tatsächlich ${esc(actual)}</small>`:''}</span><span class="today-timeline-chev" aria-hidden="true">›</span></button>`;
 }).join('');
 const empty=!entries.length?`<button type="button" class="today-timeline-empty" onclick="openTodayInTimes()"><span><b>Noch keine Buchungen</b><small>${esc(hasFullAbsence(d)?'Für die heutige Abwesenheit sind keine Arbeitszeitbuchungen erforderlich.':'Starte den Tag mit „Kommen“.')}</small></span><span aria-hidden="true">›</span></button>`:'';
 const balance=liveTodayBalanceMinutes(d),balanceClass=balance>0?'positive':balance<0?'negative':'neutral';
-const pauseMinutes=Math.max(0,Number(d.pauseMinutes)||0);
-const pauseRow=pauseMinutes>0?`<div class="today-balance-row today-pause-row" aria-live="polite"><span>Pause</span><b>${pauseMinutes} Min.</b></div>`:'';
+const manualPause=Math.max(0,Number(d.pauseMinutes)||0),bookingPause=derivedBookingPauseMinutes(entries),totalPause=bookingPause+manualPause;
+const manualHint=manualPause>0?`<small class="today-pause-manual">${manualPause} Min. manuell</small>`:'';
+const pauseRow=totalPause>0?`<div class="today-balance-row today-pause-row" aria-live="polite"><span>Pause</span><b><span>${totalPause} Min.</span>${manualHint}</b></div>`:'';
 const saldo=`<div class="today-balance-row ${balanceClass}" aria-live="polite"><span>Tagessaldo</span><b>${formatDuration(balance)} Std.</b></div>`;
 $('todayCaptureList').innerHTML=`<div class="today-timeline">${empty||rows}</div>${pauseRow}${saldo}`;
 }
@@ -782,7 +792,7 @@ function deleteAbsenceFromModal(scope){const k=uiState.absenceEditorContext?.sou
 function downloadBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2500)}
 function backupTimestamp(date=new Date()){return `${dateKey(date)}_${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`}
 function createBackupPayload(exportedAt=new Date()){return{format:BACKUP_FORMAT,version:2,appVersion:APP_VERSION,exportedAt:exportedAt.toISOString(),schemaVersion:CURRENT_SCHEMA,recordCount:Object.values(state.days||{}).reduce((n,d)=>n+(d.entries?.length||0),0),dayCount:Object.keys(state.days||{}).length,state:clone(state)}}
-function createBackupFile(stamp=backupTimestamp(),exportedAt=new Date()){const payload=createBackupPayload(exportedAt);return new File([JSON.stringify(payload,null,2)],`Arbeitszeit_Backup_${stamp}.json`,{type:'application/json',lastModified:exportedAt.getTime()})}
+function createBackupFile(stamp=backupTimestamp(),exportedAt=new Date()){const payload=createBackupPayload(exportedAt);return new File([JSON.stringify(payload)],`Arbeitszeit_Backup_${stamp}.json`,{type:'application/json',lastModified:exportedAt.getTime()})}
 function validateBackupEnvelope(raw){if(!raw||typeof raw!=='object'||raw.format!==BACKUP_FORMAT)throw new Error('Die Datei gehört nicht zu dieser Arbeitszeit-App.');if(!raw.state||typeof raw.state!=='object')throw new Error('Die Sicherung enthält keinen vollständigen App-Zustand.');const suppliedSchema=Math.max(Number(raw.schemaVersion)||0,Number(raw.state?.schemaVersion)||0,Number(raw.state?.settings?.schemaVersion)||0);if(suppliedSchema>CURRENT_SCHEMA)throw new Error(`Diese Sicherung verwendet Datenschema ${suppliedSchema}. Die installierte App unterstützt höchstens Schema ${CURRENT_SCHEMA}. Bitte zuerst die App aktualisieren.`);const checked=validateStateShape(raw.state),expanded=checked.compact===true?expandCompact(checked):checked;const days=Object.values(expanded.days||{}),entries=days.reduce((n,d)=>n+(d.entries?.length||0),0);return{state:expanded,meta:{exportedAt:raw.exportedAt||raw.savedAt||null,appVersion:raw.appVersion||'unbekannt',days:days.length,entries}}}
 const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(data){let c=0xffffffff;for(const b of data)c=CRC_TABLE[(c^b)&255]^(c>>>8);return(c^0xffffffff)>>>0}

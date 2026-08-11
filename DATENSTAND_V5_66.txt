@@ -1,0 +1,8 @@
+ARBEITSZEIT-PWA V5.66 – EINGEBETTETER DATENSTAND
+
+Quelle: Arbeitszeit_Backup_2026-08-11_07-05-21.json
+Tagobjekte: 1148
+Buchungen: 1798
+Letzter im Backup vorhandener Kalendertag: 2027-12-31
+V5.66 verändert keine Buchungs-, Abwesenheits- oder Urlaubsdaten gegenüber V5.65.
+Die neue Pausenanzeige auf „Heute“ wird zur Laufzeit aus den vorhandenen dokumentierten Gehen→Kommen-Abständen plus der separaten manuellen Pause gebildet.

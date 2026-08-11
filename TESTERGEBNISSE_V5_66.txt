@@ -1,0 +1,17 @@
+ARBEITSZEIT-PWA V5.66 – TESTERGEBNISSE
+
+PASS  APP_VERSION ist 5.66.
+PASS  Manifest ist gültig und Version 5.66.
+PASS  Service-Worker verwendet neuen V5.66-Cache.
+PASS  Automatische Gehen→Kommen-Pausenerkennung vorhanden.
+PASS  Heute-Timeline verwendet nur Kommen/Gehen.
+PASS  Alte Zwischenlabel „Pause Ende“ entfernt.
+PASS  Manuelle Pause wird in derselben Summenzeile gekennzeichnet.
+PASS  Nur Buchungsliste scrollt; Summenzeilen bleiben fix.
+PASS  Unterer Freiraum verhindert Überlagerung durch Schnellbuttons.
+PASS  Datenbestand unverändert: 1.798 Buchungen / 1.148 Tagobjekte.
+PASS  imported-data.js: SHA-256 gegenüber V5.65 identisch.
+PASS  Arbeitszeit_Backup_2026-08-11_07-05-21.json: SHA-256 gegenüber V5.65 identisch.
+PASS  Logiktest Screenshot-Szenario: 08:25→08:35 = 10 Min., 08:45→08:50 = 5 Min.; +1 Min. manuell = 16 Min. Gesamtpause.
+
+Hinweis: Syntaxprüfung von app.js und sw.js wurde mit Node.js durchgeführt. Die reale Darstellung in einer installierten iPhone-PWA kann abschließend nur auf dem Gerät geprüft werden.
