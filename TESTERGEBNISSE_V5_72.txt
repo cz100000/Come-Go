@@ -1,0 +1,32 @@
+ARBEITSZEIT-PWA V5.72 – TESTERGEBNISSE
+
+PASS – app.js Syntax (node --check)
+PASS – imported-data.js Syntax (node --check)
+PASS – sw.js Syntax (node --check)
+PASS – manifest.webmanifest gültiges JSON
+PASS – neue Einmalmigration workdayVacationReconciliationV572Applied mit simuliertem V5.71-Zustand ausgeführt
+PASS – Migration korrigiert 2022 Anspruch auf 5,5 Tage und Überträge 2023/2024/2025/2026 auf 4,5 / 3 / 3 / 16,5 Tage
+PASS – 24.07.2023 wird bei Upgrade zu ganztägigem Urlaub; 2 alte Importbuchungen werden aus der aktiven Rechnung entfernt und historisch erhalten
+PASS – 30.09.2024 wird bei Upgrade zu ganztägigem Urlaub
+PASS – 30.09.2024 aus CONFIRMED_TIME_OFF_DATES entfernt; Normalisierung setzt den Tag nicht mehr auf Gleittag zurück
+PASS – Workday-Datumsliste 2023 stimmt exakt mit dem korrigierten Urlaubsdatenbestand überein
+PASS – 24.03.2023 bleibt halber Urlaubstag
+PASS – 2023: 31,5 Urlaubstage / Start 34,5 / Rest 3,0
+PASS – Workday-Datumsliste 2024 stimmt exakt mit dem korrigierten Urlaubsdatenbestand überein
+PASS – 2024: 30,0 Urlaubstage / Start 33,0 / Rest 3,0
+PASS – 2022: 1,0 genommen / Rest 4,5
+PASS – 2025: 16,5 genommen / Rest 16,5
+PASS – 2026: 29,0 genommen+geplant / Rest 17,5
+PASS – Zeitkontoeffekt 24.07.2023: -0:35
+PASS – Zeitkontoeffekt 30.09.2024: +8:00
+PASS – kombinierter Zeitkontoeffekt gegenüber V5.71: +7:25
+PASS – aktueller Arbeitstag 11.08.2026 unverändert: 11:07→11:10 / 18:00→18:00 / Pause 30 Min.
+PASS – 1.148 Tagobjekte
+PASS – 1.798 aktive Buchungen nach Korrektur (vorher 1.800)
+PASS – APP_VERSION 5.72
+PASS – Manifest-Version 5.72
+PASS – Service-Worker-Cache v5-72-2026-08-11
+PASS – index.html byte-identisch zu V5.71
+PASS – app.css byte-identisch zu V5.71
+
+Nicht als Realgerätetest ausgeführt: Safari/iOS-PWA-Installation und visuelle Bedienprüfung auf dem iPhone.

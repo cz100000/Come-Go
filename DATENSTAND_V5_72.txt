@@ -1,0 +1,25 @@
+ARBEITSZEIT-PWA V5.72 – DATENSTAND
+
+Quellbackup: Arbeitszeit_Backup_2026-08-11_18-49-00.json
+Quellbackup exportiert: 2026-08-11T16:49:00.514Z
+Korrigierter eingebetteter Stand: Arbeitszeit_Backup_2026-08-11_19-27-57_Workday_korrigiert.json
+Schema: 14
+Tagobjekte: 1148
+Aktive Buchungen: 1798
+
+Urlaub / Workday-Abgleich:
+2022: Start 5,5 / genommen 1,0 / Rest 4,5
+2023: Start 34,5 / genommen 31,5 / Rest 3,0
+2024: Start 33,0 / genommen 30,0 / Rest 3,0
+2025: Start 33,0 / genommen 16,5 / Rest 16,5
+2026: Start 46,5 / genommen+geplant 29,0 / Rest 17,5
+
+Korrekturen:
+- 24.07.2023 = Urlaub.
+- 30.09.2024 = Urlaub.
+- Gesamtauswirkung auf das Zeitkonto gegenüber V5.71: +7:25 Stunden.
+
+Der aktuelle Arbeitstag 11.08.2026 bleibt unverändert:
+- Kommen tatsächlich 11:07 / dokumentiert 11:10
+- Gehen tatsächlich 18:00 / dokumentiert 18:00
+- Pause 30 Minuten

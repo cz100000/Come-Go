@@ -4,14 +4,14 @@ const STORAGE_BACKUP_KEYS=[1,2,3].map(n=>`${STORAGE_KEY}-backup-${n}`);
 const STORAGE_CORRUPT_KEY=STORAGE_KEY+'-corrupt';
 const BACKUP_FORMAT='arbeitszeit-pwa-backup';
 const TRACKING_START_DATE='2022-11-01';
-const APP_VERSION='5.71';
+const APP_VERSION='5.72';
 const CURRENT_SCHEMA=14;
 const IMPORT_DATA_VERSION=5;
 const CALCULATION_VERSION=2;
 const HOLIDAY_REGIONS=Object.freeze({BW:'Baden-Württemberg',BY:'Bayern',BE:'Berlin',BB:'Brandenburg',HB:'Bremen',HH:'Hamburg',HE:'Hessen',MV:'Mecklenburg-Vorpommern',NI:'Niedersachsen',NW:'Nordrhein-Westfalen',RP:'Rheinland-Pfalz',SL:'Saarland',SN:'Sachsen',ST:'Sachsen-Anhalt',SH:'Schleswig-Holstein',TH:'Thüringen'});
 const VERIFIED_CURRENT_DAYS=Object.freeze({"2026-08-04":{"date":"2026-08-04","entries":[{"type":"in","actual":"11:40","logged":"11:40","source":"manual","createdAt":"2026-08-04T15:53:17.154Z","edited":true},{"type":"out","actual":"17:50","logged":"17:50","source":"manual","edited":true,"createdAt":"2026-08-04T16:04:06.868Z"}],"pauseMinutes":0,"absence":null,"absenceCode":null,"note":"","holiday":null,"sourceYear":2026,"archived":false,"excelNetMinutes":0,"excelTargetMinutes":480,"excelDiffMinutes":-480,"excelBalanceMinutes":7311,"excelIncludedInSummary":true,"importDataVersion":4,"absenceNote":"","capturedAfterImport":true,"modifiedAt":"2026-08-04T16:04:10.894Z","edited":true}});
 const MIXED_IMPORT_VACATION_DATES=new Set(['2025-03-18','2025-03-19','2025-03-20','2025-03-21','2025-04-22','2025-04-23','2025-04-24','2025-04-25']);
-const CONFIRMED_TIME_OFF_DATES=new Set(['2023-09-18','2024-01-25','2024-01-26','2024-09-30']);
+const CONFIRMED_TIME_OFF_DATES=new Set(['2023-09-18','2024-01-25','2024-01-26']);
 let storageNotice='';
 let lastSavedFingerprint=null;
 let calculationCache=null;
@@ -106,12 +106,29 @@ function upsertEffectiveRule(rules,rule,key){const map=new Map((rules||[]).map(i
 function localStateFingerprint(raw){try{const parsed=typeof raw==='string'?JSON.parse(raw):clone(raw);delete parsed.savedAt;return JSON.stringify(parsed)}catch(_e){return null}}
 function rotateLocalBackups(previous){if(!previous)return;const chain=[previous,...STORAGE_BACKUP_KEYS.slice(0,-1).map(key=>localStorage.getItem(key)).filter(Boolean)];for(let i=0;i<STORAGE_BACKUP_KEYS.length;i++){const value=chain[i];if(value)localStorage.setItem(STORAGE_BACKUP_KEYS[i],value);else localStorage.removeItem(STORAGE_BACKUP_KEYS[i])}localStorage.setItem(STORAGE_BACKUP_KEY,previous)}
 function oneTimeMigrations(){return [
-{flag:'vacationEntitlementsV552Applied',run(migrated,s){for(const [year,days] of Object.entries({'2022':5,'2023':30,'2024':30,'2025':30,'2026':30})){const current=s.vacationEntitlements[year]||{};s.vacationEntitlements[year]={days,carryover:Math.max(0,Number(current.carryover)||0)}}}},
+{flag:'vacationEntitlementsV552Applied',run(migrated,s){for(const [year,days] of Object.entries({'2022':5.5,'2023':30,'2024':30,'2025':30,'2026':30})){const current=s.vacationEntitlements[year]||{};s.vacationEntitlements[year]={days,carryover:Math.max(0,Number(current.carryover)||0)}}}},
 {flag:'vacationDataV554Applied',run(migrated,s){
   for(const key of ['2025-03-22','2025-04-26','2025-08-23','2025-10-04','2025-10-11','2025-12-27']){const d=migrated.days[key];if(d&&dayAbsenceCode(d)==='vacation'){clearAbsenceFields(d);d.absence=null;d.absenceCode=null;d.absenceNote='';d.dataCorrection='V5.54: Urlaub am Wochenende entfernt.'}}
   s.vacationEntitlements['2026']={days:30,carryover:16.5};
   for(const key of ['2026-01-07','2026-01-08','2026-01-09','2026-01-12','2026-01-13','2026-01-14','2026-01-15','2026-01-16','2026-01-19','2026-01-20','2026-01-21','2026-01-22','2026-01-23','2026-01-26','2026-01-27','2026-01-28']){const d=migrated.days[key]||(migrated.days[key]={date:key,entries:[],pauseMinutes:0,note:'',holiday:null,sourceYear:2026,archived:false});if(!(d.entries||[]).length&&!d.holiday){d.absence='Urlaub';d.absenceCode='vacation';d.absenceDuration='full';d.absenceNote=d.absenceNote||'';d.vacationQuotaSource='carryover-2025'}}
   for(const key of ['2026-01-29','2026-01-30','2026-03-09','2026-03-10','2026-05-12','2026-06-05','2026-07-17','2026-08-06','2026-08-07','2026-12-14','2026-12-15','2026-12-23','2026-12-30']){const d=migrated.days[key]||(migrated.days[key]={date:key,entries:[],pauseMinutes:0,note:'',holiday:null,sourceYear:2026,archived:false});if(!(d.entries||[]).length&&!d.holiday&&(!d.absence||dayAbsenceCode(d)==='vacation')){d.absence='Urlaub';d.absenceCode='vacation';d.absenceDuration='full';d.absenceNote=d.absenceNote||'';d.vacationQuotaSource='annual-2026'}}
+}},
+{flag:'workdayVacationReconciliationV572Applied',run(migrated,s){
+  s.vacationEntitlements={...(s.vacationEntitlements||{}),'2022':{days:5.5,carryover:0},'2023':{days:30,carryover:4.5},'2024':{days:30,carryover:3},'2025':{days:30,carryover:3},'2026':{days:30,carryover:16.5}};
+  for(const key of ['2023-03-20','2023-03-21','2023-03-22','2023-03-23','2023-03-24']){const d=migrated.days[key];if(d&&dayAbsenceCode(d)==='vacation')d.vacationQuotaSource='carryover-2022'}
+  for(const key of ['2024-03-18','2024-03-19','2024-03-20']){const d=migrated.days[key];if(d&&dayAbsenceCode(d)==='vacation')d.vacationQuotaSource='carryover-2023'}
+  for(const key of ['2024-03-21','2024-03-22']){const d=migrated.days[key];if(d&&dayAbsenceCode(d)==='vacation')d.vacationQuotaSource='annual-2024'}
+  {
+    const d=migrated.days['2023-07-24']||(migrated.days['2023-07-24']={date:'2023-07-24',entries:[],pauseMinutes:0,note:'',holiday:null,sourceYear:2023,archived:true});
+    if(!d.legacyWorkdayReconciliation)d.legacyWorkdayReconciliation={entries:clone(d.entries||[]),pauseMinutes:Number(d.pauseMinutes)||0,note:d.note||'',absence:d.absence||null,absenceCode:d.absenceCode||null};
+    d.entries=[];d.pauseMinutes=0;d.note='';d.absence='Urlaub';d.absenceCode='vacation';d.absenceDuration='full';d.absenceNote='';d.vacationQuotaSource='annual-2023';d.dataCorrection='V5.72: Workday-Abgleich – 24.07.2023 als ganztägiger Urlaub bestätigt; vorherige Arbeitsbuchungen nur als Historie erhalten.';
+    delete d.absenceGroupId;delete d.absenceCreatedAt;delete d.absenceUpdatedAt;delete d.workdayIssueReview;delete d.importCleared;
+  }
+  {
+    const d=migrated.days['2024-09-30']||(migrated.days['2024-09-30']={date:'2024-09-30',entries:[],pauseMinutes:0,note:'',holiday:null,sourceYear:2024,archived:true});
+    d.entries=[];d.pauseMinutes=0;d.absence='Urlaub';d.absenceCode='vacation';d.absenceDuration='full';d.absenceNote='';d.vacationQuotaSource='annual-2024';d.dataCorrection='V5.72: Workday-Abgleich – 30.09.2024 als ganztägiger Urlaub bestätigt; vorher als Zeitausgleich/Gleittag geführt.';
+    delete d.absenceGroupId;delete d.absenceCreatedAt;delete d.absenceUpdatedAt;delete d.workdayIssueReview;
+  }
 }}
 ]; }
 function applyOneTimeMigrations(migrated,s){for(const migration of oneTimeMigrations()){if(s[migration.flag]===true)continue;migration.run(migrated,s);s[migration.flag]=true}}
