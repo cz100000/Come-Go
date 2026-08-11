@@ -1,13 +1,13 @@
-Arbeitszeit PWA V5.67 – Dynamische „Heute erfasst“-Karte
+Arbeitszeit PWA V5.68 – Löschfunktionen & Zeitfelder
 
-Basis: V5.66.
+Basis: V5.67.
 
-Änderung:
-Die Karte unter „Heute erfasst“ wächst wieder nur entsprechend der tatsächlich vorhandenen Buchungen. Bei wenigen Kommen-/Gehen-Buchungen bleibt sie kompakt. Erst wenn viele Buchungen den verfügbaren Raum überschreiten, wird ausschließlich die Buchungsliste innerhalb der Karte scrollbar. Pause und Tagessaldo bleiben fest sichtbar.
+Änderungen:
+- „Tag bearbeiten“: Bestätigungslogik für Löschaktionen korrigiert.
+- „Buchung löschen“ funktioniert wieder korrekt im Tagesentwurf.
+- „Buchungen und Pause löschen“ funktioniert wieder korrekt im Tagesentwurf.
+- Die zentrale Korrektur stabilisiert zugleich „Ursprüngliche Importdaten wiederherstellen“.
+- Zeitfelder „Tatsächlich“ und „Dokumentiert“ erhalten einen eigenen äußeren Input-Rahmen; der rechte Rand kann nicht mehr vom nativen iOS-Zeitfeld abgeschnitten werden.
+- Zeitwerte bleiben horizontal und vertikal zentriert und innerhalb der zweispaltigen Kartenbreite.
 
-Unverändert aus V5.66:
-- Zwischenbuchungen werden als Kommen/Gehen dargestellt.
-- Gehen → nächstes Kommen wird als Buchungspause erkannt.
-- Manuelle Pause wird ohne zusätzliche Zeile in der Pausensumme ausgewiesen.
-- Buchungs-, Abwesenheits-, Urlaubs- und Zeitkontodaten wurden nicht verändert.
-- Kompakter verlustfreier JSON-Export bleibt erhalten.
+Keine Änderung an Buchungsdaten, Zeitkonto-, Urlaubs-, Feiertags- oder Rundungslogik.

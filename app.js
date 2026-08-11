@@ -4,7 +4,7 @@ const STORAGE_BACKUP_KEYS=[1,2,3].map(n=>`${STORAGE_KEY}-backup-${n}`);
 const STORAGE_CORRUPT_KEY=STORAGE_KEY+'-corrupt';
 const BACKUP_FORMAT='arbeitszeit-pwa-backup';
 const TRACKING_START_DATE='2022-11-01';
-const APP_VERSION='5.67';
+const APP_VERSION='5.68';
 const CURRENT_SCHEMA=14;
 const IMPORT_DATA_VERSION=5;
 const CALCULATION_VERSION=2;
@@ -1023,14 +1023,18 @@ function dayCardBack(force=false){
   uiState.dayCardCurrent=uiState.dayCardStack.pop()||{view:'overview',params:{}};renderDayCard();
 }
 function dayCardAskConfirm({title,message,confirmLabel='Bestätigen',cancelLabel='Abbrechen',danger=true,onConfirm}){
-  uiState.dayCardConfirmState={title,message,confirmLabel,cancelLabel,danger,onConfirm,returnCurrent:uiState.dayCardCurrent,returnStack:[...dayCardStack],form:captureDayCardForm()};
+  uiState.dayCardConfirmState={title,message,confirmLabel,cancelLabel,danger,onConfirm,returnCurrent:uiState.dayCardCurrent,returnStack:[...uiState.dayCardStack],form:captureDayCardForm()};
   uiState.dayCardCurrent={view:'confirm',params:{}};renderDayCard();
 }
 function dayCardCancelConfirm(){
   const state=uiState.dayCardConfirmState;if(!state)return;uiState.dayCardConfirmState=null;uiState.dayCardCurrent=state.returnCurrent;uiState.dayCardStack=state.returnStack;uiState.dayCardRestoreForm=state.form;renderDayCard();
 }
 function dayCardProceedConfirm(){
-  const state=uiState.dayCardConfirmState;if(!state)return;uiState.dayCardConfirmState=null;state.onConfirm?.();
+  const state=uiState.dayCardConfirmState;if(!state)return;
+  uiState.dayCardConfirmState=null;
+  uiState.dayCardCurrent=state.returnCurrent||{view:'overview',params:{}};
+  uiState.dayCardStack=Array.isArray(state.returnStack)?state.returnStack:[];
+  state.onConfirm?.();
 }
 
 function nextBookingActionMeta(entries=[]){
@@ -1390,7 +1394,7 @@ function handleDayCockpitMenu(action){
 function dayCockpitInlineEditor(index){
   const adding=index===-1,entries=uiState.dayCardDraft.entries||[],next=nextBookingActionMeta(entries),entry=adding?{type:next.type,actual:hm(),logged:roundLogged(hm(),next.type),source:'manual',edited:true}:clone(entries[index]);
   if(!entry)return'';
-  return `<div class="day-inline-editor" data-inline-editor="${index}"><div class="day-inline-grid"><div class="field day-inline-type-field"><label for="dayInlineType">Art</label><select id="dayInlineType" data-base="${entry.type}"><option value="in" ${entry.type==='in'?'selected':''}>Kommen</option><option value="out" ${entry.type==='out'?'selected':''}>Gehen</option></select></div><div class="field day-inline-time-field"><label for="dayInlineActual">Tatsächlich</label><input id="dayInlineActual" type="time" value="${esc(entry.actual||'')}"></div><div class="field day-inline-time-field"><label for="dayInlineLogged">Dokumentiert</label><input id="dayInlineLogged" type="time" value="${esc(entry.logged||'')}"></div></div><div class="day-inline-error" id="dayInlineError" hidden></div><div class="day-inline-actions">${adding?'':'<button type="button" class="danger-link" id="dayInlineDelete">Buchung löschen</button>'}<div class="day-inline-action-buttons"><button type="button" id="dayInlineCancel">Abbrechen</button><button type="button" class="primary" id="dayInlineSave">Speichern</button></div></div></div>`;
+  return `<div class="day-inline-editor" data-inline-editor="${index}"><div class="day-inline-grid"><div class="field day-inline-type-field"><label for="dayInlineType">Art</label><select id="dayInlineType" data-base="${entry.type}"><option value="in" ${entry.type==='in'?'selected':''}>Kommen</option><option value="out" ${entry.type==='out'?'selected':''}>Gehen</option></select></div><div class="field day-inline-time-field"><label for="dayInlineActual">Tatsächlich</label><div class="native-input-shell day-inline-time-shell"><input id="dayInlineActual" type="time" value="${esc(entry.actual||'')}"></div></div><div class="field day-inline-time-field"><label for="dayInlineLogged">Dokumentiert</label><div class="native-input-shell day-inline-time-shell"><input id="dayInlineLogged" type="time" value="${esc(entry.logged||'')}"></div></div></div><div class="day-inline-error" id="dayInlineError" hidden></div><div class="day-inline-actions">${adding?'':'<button type="button" class="danger-link" id="dayInlineDelete">Buchung löschen</button>'}<div class="day-inline-action-buttons"><button type="button" id="dayInlineCancel">Abbrechen</button><button type="button" class="primary" id="dayInlineSave">Speichern</button></div></div></div>`;
 }
 function dayCockpitPanel(key,future){
   const panel=uiState.dayCockpit.panel,d=uiState.dayCardDraft;if(!panel)return'';

@@ -1,0 +1,15 @@
+ARBEITSZEIT-PWA V5.68 – TESTERGEBNISSE
+
+PASS  JavaScript-Syntaxprüfung app.js.
+PASS  JavaScript-Syntaxprüfung sw.js.
+PASS  Manifest ist gültiges JSON und Version 5.68.
+PASS  Bestätigungszustand verwendet uiState.dayCardStack; kein undefinierter dayCardStack-Bezeichner mehr.
+PASS  Unit-Test: „Buchung löschen“ öffnet Bestätigung, entfernt genau eine Buchung und kehrt in die Tagesübersicht zurück.
+PASS  Unit-Test: „Buchungen und Pause löschen“ setzt Buchungen auf 0 und Pause auf 0 und kehrt in die Tagesübersicht zurück.
+PASS  Zentrale Bestätigungslogik stellt vor onConfirm die vorherige Ansicht wieder her.
+PASS  Beide Zeitfelder besitzen einen separaten 1px-Außenrahmen mit border-box und sicherer 100%-Breitenbegrenzung.
+PASS  Zeitwerte sind für WebKit horizontal/vertikal zentriert definiert.
+PASS  imported-data.js und eingebettetes JSON sind byte-identisch zu V5.67.
+PASS  Icons sind byte-identisch zu V5.67.
+
+Hinweis: Eine abschließende optische Kontrolle des nativen time-Inputs auf einem realen iPhone/Safari bleibt sinnvoll, weil dessen native Darstellung nicht vollständig durch Desktop-/statische Tests reproduziert wird.

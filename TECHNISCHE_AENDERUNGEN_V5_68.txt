@@ -1,0 +1,21 @@
+ARBEITSZEIT-PWA V5.68 – TECHNISCHE ÄNDERUNGEN
+
+1. Tagescockpit – Bestätigungen/Löschen
+- Fehler in dayCardAskConfirm behoben: returnStack verwendet nun uiState.dayCardStack statt eines nicht vorhandenen dayCardStack-Bezeichners.
+- dayCardProceedConfirm stellt vor Ausführung der Aktion die vorherige Tagesansicht und den Navigationsstack wieder her.
+- Dadurch funktionieren „Buchung löschen“ und „Buchungen und Pause löschen“ zuverlässig und kehren nach Bestätigung in die Tagesübersicht zurück.
+- Dieselbe zentrale Bestätigungslogik wird auch von „Ursprüngliche Importdaten wiederherstellen“ genutzt.
+- Änderungen bleiben wie vorgesehen zunächst im Tagesentwurf und werden erst mit „Tag speichern“ dauerhaft gespeichert.
+
+2. Tagescockpit – Zeitfelder
+- Die beiden Zeitfelder wurden in eigene native-input-shell-Rahmen gelegt.
+- Der sichtbare Rahmen liegt damit außerhalb des nativen input[type=time] und bleibt auch bei iOS/Safari vollständig sichtbar.
+- field-overflow im Inline-Grid auf visible gesetzt; Breiten bleiben mit min-width:0 / max-width:100% begrenzt.
+- Zeitwerte bleiben horizontal und vertikal zentriert.
+
+3. Versionierung
+- APP_VERSION und Manifest auf 5.68.
+- Service-Worker-Cache auf v5-68-2026-08-11.
+
+4. Daten
+- imported-data.js, das eingebettete Backup und alle Icons sind byte-identisch zu V5.67.

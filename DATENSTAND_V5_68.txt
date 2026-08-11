@@ -1,0 +1,9 @@
+ARBEITSZEIT-PWA V5.68 – EINGEBETTETER DATENSTAND
+
+Unverändert gegenüber V5.67.
+Backup-Grundlage: Arbeitszeit_Backup_2026-08-11_07-05-21.json
+Tagobjekte: 1148
+Buchungen: 1798
+Letzter vollständig enthaltener vergangener Arbeitstag: 10.08.2026
+
+V5.68 verändert keine Buchungs-, Abwesenheits- oder Urlaubsdaten.
