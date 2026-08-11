@@ -1,0 +1,14 @@
+ARBEITSZEIT-PWA V5.69 – TESTERGEBNISSE
+
+PASS  app.js: JavaScript-Syntaxprüfung mit `node --check`.
+PASS  manifest.webmanifest: gültiges JSON, Version 5.69.
+PASS  Service Worker: eigener Cache-Key v5-69-2026-08-11.
+PASS  Leerzustand „Noch keine Buchungen“: Grundhöhe auf 47 px / vertikales Padding 7 px an normale Buchungszeile angeglichen.
+PASS  Kompakter Viewport <=760 px: Leerzustand auf 40 px / 4 px vertikales Padding an normale Buchungszeile angeglichen.
+PASS  Dynamische Maximalhöhe und interner Scrollmodus für viele Buchungen aus V5.67 unverändert.
+PASS  imported-data.js byte-identisch zu V5.68.
+PASS  Eingebettetes JSON-Backup byte-identisch zu V5.68.
+PASS  Keine Änderung an Arbeitszeit-, Pausen-, Rundungs-, Sollzeit-, Urlaubs- oder Zeitkontologik.
+
+Ziel des Fixes:
+Beim Übergang 0 -> 1 Buchung soll sich die Karte „Heute erfasst“ nicht mehr aufgrund unterschiedlicher Mindesthöhen sichtbar zusammenziehen. Weitere Buchungen dürfen die Karte weiterhin dynamisch wachsen lassen.

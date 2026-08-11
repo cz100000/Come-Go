@@ -1,13 +1,12 @@
-Arbeitszeit PWA V5.68 – Löschfunktionen & Zeitfelder
+Arbeitszeit PWA V5.69 – Heute: stabiler Leerzustand
 
-Basis: V5.67.
+Basis: V5.68.
 
-Änderungen:
-- „Tag bearbeiten“: Bestätigungslogik für Löschaktionen korrigiert.
-- „Buchung löschen“ funktioniert wieder korrekt im Tagesentwurf.
-- „Buchungen und Pause löschen“ funktioniert wieder korrekt im Tagesentwurf.
-- Die zentrale Korrektur stabilisiert zugleich „Ursprüngliche Importdaten wiederherstellen“.
-- Zeitfelder „Tatsächlich“ und „Dokumentiert“ erhalten einen eigenen äußeren Input-Rahmen; der rechte Rand kann nicht mehr vom nativen iOS-Zeitfeld abgeschnitten werden.
-- Zeitwerte bleiben horizontal und vertikal zentriert und innerhalb der zweispaltigen Kartenbreite.
+Änderung:
+- Der Leerzustand „Noch keine Buchungen“ hat auf der Heute-Seite nun dieselbe Grundhöhe und vertikale Geometrie wie eine normale Kommen-/Gehen-Buchungszeile.
+- Beim Wechsel von 0 auf 1 Buchung ändert sich damit nur der Inhalt der oberen Tabellenzeile; die Karte springt optisch nicht mehr unnötig in der Höhe.
+- Bei weiteren Buchungen wächst die Karte weiterhin dynamisch und wechselt erst bei vielen Buchungen in den internen Scrollmodus.
+- Buchungszeilen, Pause, Tagessaldo, Arbeitszeitlogik und Datenbestand bleiben unverändert.
 
-Keine Änderung an Buchungsdaten, Zeitkonto-, Urlaubs-, Feiertags- oder Rundungslogik.
+Installation:
+index.html lokal öffnen bzw. die PWA wie bisher installieren/aktualisieren.
