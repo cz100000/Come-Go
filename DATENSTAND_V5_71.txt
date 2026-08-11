@@ -1,0 +1,16 @@
+ARBEITSZEIT-PWA V5.71 – DATENSTAND
+
+Quelle: Arbeitszeit_Backup_2026-08-11_18-49-00.json
+Exportiert: 2026-08-11T16:49:00.514Z
+Backup-App-Version: 5.69
+Schema: 14
+Tagobjekte: 1.148
+Buchungen: 1.800
+
+Aktuellster Arbeitstag im Backup:
+11.08.2026
+- Kommen tatsächlich 11:07 / dokumentiert 11:10
+- Gehen tatsächlich 18:00 / dokumentiert 18:00
+- Manuelle Pause: 30 Minuten
+
+Der vollständige Zustand einschließlich Einstellungen, Abwesenheiten, Urlaubsansprüchen, Prüfkennzeichen und Metadaten wurde in imported-data.js übernommen.

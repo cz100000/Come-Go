@@ -1,0 +1,17 @@
+ARBEITSZEIT-PWA V5.71 – TESTERGEBNISSE
+
+PASS – app.js Syntax (node --check)
+PASS – imported-data.js Syntax (node --check)
+PASS – sw.js Syntax (node --check)
+PASS – eingebetteter Zustand ist feld- und wertgleich mit dem bereitgestellten Backup
+PASS – 1.148 Tagobjekte übernommen
+PASS – 1.800 Buchungen übernommen
+PASS – 11.08.2026: Kommen 11:07 → 11:10, Gehen 18:00 → 18:00, Pause 30 Min.
+PASS – IMPORTED_SETTINGS vollständig aus dem Backup übernommen
+PASS – Manifest-Version 5.71
+PASS – Service-Worker-Cache auf V5.71 gewechselt
+PASS – alle vom Service Worker gecachten Dateien vorhanden
+PASS – app.css und index.html byte-identisch zu V5.70
+PASS – app.js abgesehen von APP_VERSION identisch zu V5.70
+
+Es wurden keine fachlichen Berechnungs- oder UI-Änderungen vorgenommen.

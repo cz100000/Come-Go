@@ -4,7 +4,7 @@ const STORAGE_BACKUP_KEYS=[1,2,3].map(n=>`${STORAGE_KEY}-backup-${n}`);
 const STORAGE_CORRUPT_KEY=STORAGE_KEY+'-corrupt';
 const BACKUP_FORMAT='arbeitszeit-pwa-backup';
 const TRACKING_START_DATE='2022-11-01';
-const APP_VERSION='5.69';
+const APP_VERSION='5.71';
 const CURRENT_SCHEMA=14;
 const IMPORT_DATA_VERSION=5;
 const CALCULATION_VERSION=2;
@@ -480,8 +480,8 @@ return `<button type="button" class="today-timeline-row ${entry.type}" onclick="
 const empty=!entries.length?`<button type="button" class="today-timeline-empty" onclick="openTodayInTimes()"><span><b>Noch keine Buchungen</b><small>${esc(hasFullAbsence(d)?'Für die heutige Abwesenheit sind keine Arbeitszeitbuchungen erforderlich.':'Starte den Tag mit „Kommen“.')}</small></span><span aria-hidden="true">›</span></button>`:'';
 const balance=liveTodayBalanceMinutes(d),balanceClass=balance>0?'positive':balance<0?'negative':'neutral';
 const manualPause=Math.max(0,Number(d.pauseMinutes)||0),bookingPause=derivedBookingPauseMinutes(entries),totalPause=bookingPause+manualPause;
-const manualHint=manualPause>0?`<small class="today-pause-manual">${manualPause} Min. manuell</small>`:'';
-const pauseRow=totalPause>0?`<div class="today-balance-row today-pause-row" aria-live="polite"><span>Pause</span><b><span>${totalPause} Min.</span>${manualHint}</b></div>`:'';
+const manualHint=manualPause>0?`<small class="today-pause-manual">${bookingPause>0?`davon ${manualPause} Min. manuell`:'manuell'}</small>`:'';
+const pauseRow=totalPause>0?`<div class="today-balance-row today-pause-row" aria-live="polite"><span>Pause</span><b>${manualHint}<span class="today-pause-total">${totalPause} Min.</span></b></div>`:'';
 const saldo=`<div class="today-balance-row ${balanceClass}" aria-live="polite"><span>Tagessaldo</span><b>${formatDuration(balance)} Std.</b></div>`;
 $('todayCaptureList').innerHTML=`<div class="today-timeline">${empty||rows}</div>${pauseRow}${saldo}`;
 }

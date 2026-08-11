@@ -36,8 +36,9 @@ body.times-shadowless .app{position:fixed;inset:0;width:min(100%,620px);height:1
 
 
 /* V5.66 – Heute: Kommen/Gehen semantisch, kombinierte Pausenanzeige und scrollbare Buchungsliste */
-#today .today-pause-row b{display:flex;align-items:baseline;justify-content:flex-end;gap:7px;min-width:0;}
+#today .today-pause-row b{display:flex;align-items:baseline;justify-content:flex-end;gap:7px;min-width:0;white-space:nowrap;}
 #today .today-pause-manual{font-size:9px;line-height:1;color:var(--muted);font-weight:650;white-space:nowrap;}
+#today .today-pause-total{color:var(--text);font-weight:800;white-space:nowrap;flex:0 0 auto;}
 @media (max-width:370px){#today .today-pause-row b{gap:5px;}#today .today-pause-manual{font-size:8px;}}
 
 /* V5.67 – Heute: Buchungskarte wächst nur mit ihrem Inhalt; Scrollen erst bei vielen Buchungen */
