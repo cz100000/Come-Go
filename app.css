@@ -58,3 +58,6 @@ body.times-shadowless .app{position:fixed;inset:0;width:min(100%,620px);height:1
 /* V5.69 – Heute: Leerzustand und erste Buchungszeile mit identischer Grundhöhe */
 #today .today-timeline-empty{min-height:47px!important;padding:7px 11px!important;}
 @media (max-height:760px){#today .today-timeline-empty{min-height:40px!important;padding-top:4px!important;padding-bottom:4px!important;}}
+
+/* V5.73 Berichtskonsistenz */
+.report-checks{margin:12px 0;padding:10px 12px;border:1px solid #e2e7ec;border-radius:10px;background:#fafbfd}.report-checks h3{margin:0 0 6px;font-size:12px}.report-checks div{font-size:10px;line-height:1.4;margin:2px 0}.report-footer{display:flex;justify-content:space-between;gap:12px;margin-top:14px;padding-top:8px;border-top:1px solid #dfe4e8;font-size:9px;color:#66717c}.mobile-report .report-checks{margin:10px 0}.mobile-report .report-checks h3{font-size:13px}.mobile-report .report-checks div{font-size:12px}@media(max-width:640px){.report-footer{flex-direction:column;gap:2px}}

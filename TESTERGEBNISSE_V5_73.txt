@@ -1,0 +1,89 @@
+ARBEITSZEIT-PWA V5.73 – ABSCHLUSSPRÜFUNG
+Stand: 13.08.2026
+
+1. GEFUNDENE PARALLELE BERICHTSBERECHNUNGEN
+- Normale Zeitansichten verwendeten monthSummary()/yearSummary(), während Monats-/Jahresbericht, mobile Vorschau und PDF zusätzliche eigene Aufbau- und Zeitraumwege besaßen.
+- Urlaubsausgaben verwendeten neben vacationMetricsForYear() zusätzlich vacationPeriodBreakdown() bzw. eigene Summen.
+- Zeitkonto- und Urlaubsgrafiken griffen teilweise direkt auf fachliche Summen statt auf gemeinsame Ergebnisobjekte zu.
+
+2. ZENTRALISIERUNG V5.73
+- Fachliche Basis: calculateDay(), metricForDay(), ledger(), monthSummary(), yearSummary(), vacationMetricsForYear().
+- Zentrale Ergebnisobjekte: dayResult(), monthResult(), yearResult(), vacationResultForYear().
+- Gemeinsame Report-Models: buildDayReportModel(), buildMonthReportModel(), buildYearReportModel(), buildVacationReportModel().
+- Tages-, Monats-, Jahres-, Urlaubsbericht, mobile Vorschau, Druck und PDF lesen ausschließlich diese Modelle/Ergebnisse.
+- Zeitkonto- und Urlaubsgrafiken lesen dieselben zentralen Ergebnisobjekte.
+- periodSummary() und vacationPeriodBreakdown() als parallele Berichtspfade entfernt.
+
+3. IDENTITÄTSTESTS 2022–2026
+Ergebnis: BESTANDEN – 0 fachliche Fehler.
+
+2022: Anfang 00:00 | Veränderung +16:30 | Ende +16:30 | Urlaub genommen 1,0 | geplant 0,0
+2023: Anfang +16:30 | Veränderung +64:47 | Ende +81:17 | Urlaub genommen 31,5 | geplant 0,0
+2024: Anfang +81:17 | Veränderung +02:17 | Ende +83:34 | Urlaub genommen 30,0 | geplant 0,0
+2025: Anfang +83:34 | Veränderung +69:18 | Ende +152:52 | Urlaub genommen 16,5 | geplant 0,0
+2026 bis Stichtag 12.08.2026: Anfang +152:52 | Veränderung +25:15 | Stand +178:07 | Urlaub genommen 25,0 | geplant 4,0
+
+Geprüfte Identitäten je Jahr/Monat:
+- Monatsende = Monatsanfang + Monatsveränderung
+- Monatsende Vormonat = Monatsanfang Folgemonat
+- Summe Monatsveränderungen = Jahresveränderung
+- Jahresende/Stichtag = Jahresanfang + Jahresveränderung
+- Urlaub verfügbar = Anspruch + Übertrag
+- Urlaub verbleibend = verfügbar - genommen - geplant
+- Report-Model = zentrales Jahres-/Tagesergebnis für die dargestellten Kennzahlen
+
+4. REGRESSION 2025
+Ergebnis: BESTANDEN.
+- Stand 01.01.2025: +83:34
+- Sollzeit 2025: 1.852:00
+- Nettoarbeitszeit 2025: 1.921:18
+- Veränderung 2025: +69:18
+- Stand 31.12.2025: +152:52
+- Urlaub genommen: 16,5 Tage
+- 01.09.2025 wird zentral berücksichtigt: Netto 06:00, Soll 08:00, Differenz -02:00.
+- Keine Sonderkorrektur oder hartcodierter Jahreswert für 2025 verwendet.
+
+5. PRÜFHINWEISE
+- 2022: keine
+- 2023: keine
+- 2024: keine
+- 2025: keine
+- 2026: keine.
+- Der zuvor offene 12.08.2026 ist mit dem Datenstand vom 13.08.2026 vollständig erfasst und erzeugt keinen Prüfhinweis mehr.
+
+6. PDF-/DRUCKPRÜFUNG
+- Jahres-PDF 2025 technisch erzeugt: gültiger Header %PDF-1.4.
+- Monats-PDF 09/2025 technisch erzeugt: gültiger Header %PDF-1.4.
+- Urlaubs-PDF 2026 technisch erzeugt: gültiger Header %PDF-1.4.
+- Druck/PDF enthalten Berichtszeitraum, Erstellungsdatum und App-Version.
+- Tagesbericht bleibt A4 Hochformat; Monats-/Jahresberichte bleiben Querformat.
+
+7. BROWSER-/OFFLINE-PRÜFUNG
+- Chromium-DOM-Smoke-Test mit isoliertem Speicher: App startet auf „Heute“, sichtbare Version „Version 5.73“, interne Report-Konsistenzprüfung ok=true.
+- Direkte lokale Chromium-Navigation wird in der Ausführungsumgebung administrativ blockiert; dies ist keine App-Fehlermeldung.
+- Alle im Service Worker gelisteten Offline-Dateien vorhanden.
+- index.html, app.css, imported-data.js, app.js, manifest.webmanifest, Icons und sw.js lokal mit HTTP 200 geprüft.
+- app.js und sw.js: JavaScript-Syntaxprüfung bestanden.
+- manifest.webmanifest: JSON-Parsing bestanden.
+
+8. DATENINTEGRITÄT
+- Der eingebettete Referenz-Backup ist byte-identisch mit dem neu bereitgestellten Backup vom 13.08.2026.
+- SHA-256 Referenz-JSON: f43d49be94ee19e6bae825f9ef1407cc602da2070eaa4d392bdded303ac90b92
+- Gegenüber dem Referenzstand vom 11.08.2026 wurde fachlich ausschließlich der Arbeitstag 12.08.2026 ergänzt; sonstige Tagesdaten blieben unverändert.
+- Workday-Korrekturen 2023/2024 und geplante Urlaubstage 2026 bleiben erhalten.
+
+9. BERICHTSARCHITEKTUR
+BESTÄTIGT: Berichte, Druckansichten und PDFs führen keine eigene fachliche Summierung, Sollzeitberechnung, Urlaubsberechnung oder Zeitkontoermittlung mehr aus. Sie formatieren die zentral berechneten Ergebnisobjekte. Bildschirm und PDF verwenden dasselbe Report-Model pro Berichtstyp.
+
+10. BEKANNTE FACHLICHE ABWEICHUNGEN
+Keine bekannten Abweichungen zwischen zentraler Berechnung und den geprüften Berichtsausgaben. Der 12.08.2026 ist nun vollständig enthalten und wird als regulärer vollständiger Arbeitstag ohne Prüfhinweis verarbeitet.
+
+
+11. DATENSTANDS-NACHTRAG 13.08.2026
+- Neuer Backupstand mit 1.800 aktiven Buchungen übernommen; zuvor 1.798.
+- Vollvergleich alt/neu: genau ein fachlich geänderter Tag, 12.08.2026.
+- 12.08.2026: Kommen tatsächlich 09:52 / dokumentiert 09:55; Gehen 19:25; Pause 60 Min.
+- Zentrale Tagesberechnung: Netto 08:30, Soll 08:00, Tagessaldo +00:30, Status „Vollständig“, 0 Prüfhinweise.
+- Migrationstest mit altem V5.73/V5.72-Zustand: der zuvor leere 12.08. wird aus der neuen Importbasis korrekt ergänzt; vorhandene lokale Nutzerdaten bleiben durch die bestehende Schutzlogik geschützt.
+- Konsistenztest 2022–2026 nach Datenupdate: BESTANDEN, 0 Fehler.
+- Service-Worker-Cachekennung auf v5-73-2026-08-13-data2 erhöht, damit das Datenupdate auch bei bereits gecachter V5.73 geladen wird.

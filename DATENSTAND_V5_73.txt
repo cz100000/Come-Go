@@ -1,0 +1,9 @@
+ARBEITSZEIT-PWA V5.73 – DATENSTAND
+
+Verbindlicher Datenstand: Arbeitszeit_Backup_2026-08-13_10-10-16.json
+
+Gegenüber dem zuvor verwendeten Referenzstand vom 11.08.2026 gibt es fachlich genau eine Tagesänderung:
+- 12.08.2026: Kommen 09:52 (dokumentiert 09:55), Gehen 19:25, Pause 60 Minuten.
+
+Außerdem wurden ausschließlich die zugehörigen Aktivitäts-/Backup-Metadaten fortgeschrieben.
+Workday-Urlaubskorrekturen 2023/2024 sowie geplante Urlaubstage 2026 bleiben unverändert enthalten.

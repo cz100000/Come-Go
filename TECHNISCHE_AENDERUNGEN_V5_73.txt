@@ -1,0 +1,28 @@
+ARBEITSZEIT-PWA V5.73 – TECHNISCHE ÄNDERUNGEN
+
+1. Single Source of Truth
+- dayResult(), monthResult(), yearResult(), vacationResultForYear() als zentrale Ergebnisobjekte.
+- buildDayReportModel(), buildMonthReportModel(), buildYearReportModel(), buildVacationReportModel() als gemeinsame Report-Models.
+- Fachliche Berechnung verbleibt in calculateDay()/metricForDay()/ledger()/monthSummary()/yearSummary()/vacationMetricsForYear().
+
+2. Parallelberechnungen entfernt/ersetzt
+- Monatsbericht, Jahresbericht, mobile Berichtsvorschau und PDF erzeugen keine eigenen Summen mehr.
+- Urlaubsausgaben verwenden dasselbe Urlaubsergebnis wie Urlaubsgrafik und Urlaubsdetail.
+- Zeitkonto-Grafiken verwenden monthResult()/yearResult().
+
+3. Berichtsdarstellung
+- Jahresbericht: Stand 01.01. + Veränderung im Jahr = Stand 31.12./Stichtag.
+- Monatsbericht: Monatsanfang + Monatsveränderung = Monatsende.
+- Prüfhinweise erscheinen nur bei vorhandenen Auffälligkeiten.
+- Druck/PDF: Berichtszeitraum, Erstellungsdatum und App-Version.
+
+4. Regression und Schutz
+- Keine hartcodierten Jahres-/Monatswerte.
+- Keine Änderung des eingebetteten Workday-korrigierten Referenz-JSON.
+- 5-Minuten-Regel, Pausen, Tageseditor, Abwesenheit, Feiertage, Einstellungen, Backup/Restore und Offline-PWA unverändert.
+
+5. Datenstands-Nachtrag 13.08.2026
+- Eingebettete Importbasis auf den aktuellen Backupstand vom 13.08.2026 aktualisiert.
+- Arbeitstag 12.08.2026 mit zwei Buchungen und 60 Minuten Pause übernommen.
+- Keine anderen fachlichen Tagesdaten geändert.
+- Service-Worker-Cachekennung auf v5-73-2026-08-13-data2 erhöht, damit bestehende V5.73-Installationen den aktualisierten Importbestand nicht aus einem alten Cache laden.
