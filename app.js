@@ -14,6 +14,7 @@ const VERIFIED_CURRENT_DAYS=Object.freeze({"2026-08-04":{"date":"2026-08-04","en
 const MIXED_IMPORT_VACATION_DATES=new Set(['2025-03-18','2025-03-19','2025-03-20','2025-03-21','2025-04-22','2025-04-23','2025-04-24','2025-04-25']);
 const CONFIRMED_TIME_OFF_DATES=new Set(['2023-09-18','2024-01-25','2024-01-26']);
 let storageNotice='';
+let storageWriteFailed=false;
 let lastSavedFingerprint=null;
 let calculationCache=null;
 let calculationRevision=0;
@@ -212,7 +213,7 @@ const primary=localStorage.getItem(STORAGE_KEY);if(primary){try{const loaded=mig
 return migrateState(null)
 }
 function saveState({force=false}={}){
-calculationCache=null;calculationRevision++;try{const compact=compactState(state),fingerprint=JSON.stringify(compact);if(!force&&fingerprint===lastSavedFingerprint)return true;const payload=JSON.stringify({...compact,savedAt:new Date().toISOString()}),previous=localStorage.getItem(STORAGE_KEY);if(previous&&localStateFingerprint(previous)!==fingerprint)rotateLocalBackups(previous);localStorage.setItem(STORAGE_KEY,payload);lastSavedFingerprint=fingerprint;return true}catch(e){storageNotice='Speichern fehlgeschlagen. Bitte ein JSON-Backup exportieren und freien Gerätespeicher prüfen.';if(typeof showToast==='function')showToast(storageNotice);console.error('Arbeitszeit: Speichern fehlgeschlagen',e);return false}
+calculationCache=null;calculationRevision++;try{const compact=compactState(state),fingerprint=JSON.stringify(compact);if(!force&&fingerprint===lastSavedFingerprint)return true;const payload=JSON.stringify({...compact,savedAt:new Date().toISOString()}),previous=localStorage.getItem(STORAGE_KEY);if(previous&&localStateFingerprint(previous)!==fingerprint)rotateLocalBackups(previous);localStorage.setItem(STORAGE_KEY,payload);lastSavedFingerprint=fingerprint;const recovered=storageWriteFailed;storageWriteFailed=false;if(recovered){storageNotice='';if(typeof hideToast==='function')hideToast()}return true}catch(e){storageWriteFailed=true;storageNotice='Speichern fehlgeschlagen. Bitte ein JSON-Backup exportieren und freien Gerätespeicher prüfen.';if(typeof showToast==='function')showToast(storageNotice);console.error('Arbeitszeit: Speichern fehlgeschlagen',e);return false}
 }
 function touchDay(k){state.settings.lastEditedDay=k;state.settings.lastActivityAt=new Date().toISOString();saveState()}
 function dayObject(k,create=false){
@@ -344,10 +345,10 @@ clearTimeout(uiState.pendingUndo.timer);uiState.pendingUndo=null;
 }
 function hideToast(){const t=$('toast');if(!t)return;t.classList.remove('show');t.replaceChildren()}
 function showToast(msg){
-clearPendingUndo();const t=$('toast');t.replaceChildren();const span=document.createElement('span');span.textContent=msg;t.appendChild(span);t.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(hideToast,2300)
+clearPendingUndo();const t=$('toast');if(!t)return;t.replaceChildren();const span=document.createElement('span');span.textContent=storageWriteFailed?storageNotice:msg;t.appendChild(span);t.classList.add('show');clearTimeout(showToast.timer);if(!storageWriteFailed)showToast.timer=setTimeout(hideToast,2300)
 }
 function showUndoToast(message,undo){
-clearPendingUndo();const t=$('toast');t.replaceChildren();const span=document.createElement('span');span.textContent=message;const button=document.createElement('button');button.type='button';button.textContent='Rückgängig';button.addEventListener('click',()=>{const action=uiState.pendingUndo?.undo;clearPendingUndo();hideToast();if(action)action()});t.append(span,button);t.classList.add('show');clearTimeout(showToast.timer);const timer=setTimeout(()=>{uiState.pendingUndo=null;hideToast()},5200);uiState.pendingUndo={undo,timer};
+if(storageWriteFailed){showToast(storageNotice);return}clearPendingUndo();const t=$('toast');t.replaceChildren();const span=document.createElement('span');span.textContent=message;const button=document.createElement('button');button.type='button';button.textContent='Rückgängig';button.addEventListener('click',()=>{const action=uiState.pendingUndo?.undo;clearPendingUndo();hideToast();if(action)action()});t.append(span,button);t.classList.add('show');clearTimeout(showToast.timer);const timer=setTimeout(()=>{uiState.pendingUndo=null;hideToast()},5200);uiState.pendingUndo={undo,timer};
 }
 function updateDayQuickButton(){
 const button=$('timesQuickAddBtn');if(!button)return;
@@ -818,7 +819,7 @@ function workdayReviewMatches(review,signature){
  if(!([480,240].includes(before.targetMinutes)&&after.targetMinutes===before.targetMinutes*39/40))return false;
  before.targetMinutes=after.targetMinutes;return JSON.stringify(before)===signature;}catch(_e){return false}
 }
-function workdayIssueForDate(k,{includeReviewed=false}={}){const d=dayObject(k);if(k>=todayKey()||scheduledTargetMinutes(k)<=0)return null;const entries=d.entries||[],halfAbsence=!!d.absence&&absenceDuration(d)==='half';if(d.absence&&!halfAbsence)return null;let kind=null,status='';if(!entries.length){kind='missing';status=halfAbsence?'Arbeitszeit zum halben Abwesenheitstag fehlt':'Ohne Buchung'}else{status=dayStatus(d);if(status==='Vollständig'||(status==='Halbe Abwesenheit + Arbeitszeit'&&!calculateDay(d).incomplete))return null;if(halfAbsence&&calculateDay(d).incomplete)status='Unvollständige Buchung am halben Abwesenheitstag';kind='incomplete'}const signature=workdayIssueSignature(k,d,kind,status),review=d.workdayIssueReview;const reviewed=workdayReviewMatches(review,signature);if(!includeReviewed&&reviewed)return null;return{date:k,kind,status,signature,reviewed}}
+function workdayIssueForDate(k,{includeReviewed=false}={}){const d=dayObject(k);if(k>=todayKey()||k<TRACKING_START_DATE)return null;const entries=d.entries||[];if(scheduledTargetMinutes(k)<=0&&!entries.length)return null;const halfAbsence=!!d.absence&&absenceDuration(d)==='half';if(d.absence&&!halfAbsence)return null;let kind=null,status='';if(!entries.length){kind='missing';status=halfAbsence?'Arbeitszeit zum halben Abwesenheitstag fehlt':'Ohne Buchung'}else{status=dayStatus(d);if(status==='Vollständig'||(status==='Halbe Abwesenheit + Arbeitszeit'&&!calculateDay(d).incomplete))return null;if(halfAbsence&&calculateDay(d).incomplete)status='Unvollständige Buchung am halben Abwesenheitstag';kind='incomplete'}const signature=workdayIssueSignature(k,d,kind,status),review=d.workdayIssueReview;const reviewed=workdayReviewMatches(review,signature);if(!includeReviewed&&reviewed)return null;return{date:k,kind,status,signature,reviewed}}
 function workdayIssues(){const result=[],end=parseDateKey(todayKey());end.setDate(end.getDate()-1);let current=parseDateKey(TRACKING_START_DATE);for(;current<=end;current.setDate(current.getDate()+1)){const issue=workdayIssueForDate(dateKey(current));if(issue)result.push(issue)}return result}
 function confirmWorkdayIssue(date){const issue=workdayIssueForDate(date,{includeReviewed:true});if(!issue){showToast('Für diesen Tag besteht kein offener Prüfhinweis mehr.');refreshAllDerivedViews();return}if(!confirm('Der Tag wurde geprüft. Die angezeigten Minusstunden sind korrekt und es sind keine weiteren Eingaben erforderlich?'))return;const d=dayObject(date,true);d.workdayIssueReview={signature:issue.signature,reviewedAt:new Date().toISOString(),label:'Geprüft – Minusstunden sind korrekt'};state.days[date]=d;touchDay(date);closeModal('workdayIssuesModal');refreshAllDerivedViews();showToast('Arbeitstag als geprüft bestätigt. Der Zähler unter „Zeiten“ wurde aktualisiert.')}
 let lastIssueIndicatorDate='';
@@ -1228,7 +1229,7 @@ function restoreJSON(file){
 }
 function cancelRestore(){uiState.pendingRestoreResult=null;if($('restoreFile'))$('restoreFile').value='';closeModal('restoreConfirmModal')}
 function proceedRestore(){
-  if(!uiState.pendingRestoreResult)return;const previous=state;try{const safety=createBackupFile();downloadBlob(safety.name.replace('.json','_vor_Wiederherstellung.json'),safety);state=migrateState(clone(uiState.pendingRestoreResult.state));ensureHolidayYears();if(!saveState()){state=previous;calculationCache=null;calculationRevision++;throw new Error('Speichern fehlgeschlagen; bisheriger Stand bleibt aktiv')}uiState.pendingRestoreResult=null;closeModal('restoreConfirmModal');refreshAllDerivedViews();showToast('Sicherung wiederhergestellt');setTimeout(()=>location.reload(),500)}catch(e){alert(`Sicherung konnte nicht wiederhergestellt werden: ${e.message||'ungültige Datei'}`)}finally{if($('restoreFile'))$('restoreFile').value=''}
+  if(!uiState.pendingRestoreResult)return;const previous=state;let persisted=false;try{const safety=createBackupFile();downloadBlob(safety.name.replace('.json','_vor_Wiederherstellung.json'),safety);state=migrateState(clone(uiState.pendingRestoreResult.state));ensureHolidayYears();if(!saveState()){state=previous;calculationCache=null;calculationRevision++;throw new Error('Speichern fehlgeschlagen; bisheriger Stand bleibt aktiv')}persisted=true;uiState.pendingRestoreResult=null;closeModal('restoreConfirmModal');refreshAllDerivedViews();showToast('Sicherung wiederhergestellt');setTimeout(()=>location.reload(),500)}catch(e){if(!persisted){state=previous;calculationCache=null;calculationRevision++}alert(`Sicherung konnte nicht wiederhergestellt werden: ${e.message||'ungültige Datei'}`)}finally{if($('restoreFile'))$('restoreFile').value=''}
 }
 
 function removeInlineModalConfirm(id){const modal=$(id),sheet=modal?.querySelector('.sheet');sheet?.classList.remove('inline-confirm-active');sheet?.querySelector('.inline-card-confirm')?.remove()}
