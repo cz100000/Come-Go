@@ -1,15 +1,4 @@
 // V5.76 – one presentation model, passive HTML and PDF renderers.
-function allTimeResult(){
- const l=ledger(),totals=emptyMetric();for(const m of Object.values(l.metrics))addMetric(totals,m);
- const days=calendarRecords(TRACKING_START_DATE,l.cutoff),countable=days.filter(d=>isCountable(d,l.cutoff));
- return {totals:{...totals,entries:countable.reduce((n,d)=>n+(d.entries||[]).length,0)},days,countable,first:countable[0]?.date||days[0]?.date||'',last:countable.at(-1)?.date||days.at(-1)?.date||'',closing:l.closing};
-}
-
-function reportHistoryComparison(d,dr){
- const c=dr.calc,legacyNet=Number(d.excelNetMinutes)||0,legacyTarget=Number(d.excelTargetMinutes)||0,legacyDiff=Number(d.excelDiffMinutes)||0,legacyBalance=Number(d.excelBalanceMinutes)||0;
- return{legacyNet,legacyTarget,legacyDiff,legacyBalance,currentBalance:dr.balance,netDelta:c.net-legacyNet,targetDelta:c.target-legacyTarget,diffDelta:c.diff-legacyDiff,balanceDelta:dr.balance-legacyBalance};
-}
-
 function reportPresentation(model){
  const r=model.result,dur=v=>formatDuration(v,{signed:false}),delta=v=>formatDuration(v),dc=formatDayCount,vd=formatVacationDays,date=k=>formatDate(k,{day:'2-digit',month:'2-digit',year:'numeric'});
  const col=(label,width,align='left')=>({label,width,align});
@@ -83,7 +72,7 @@ function pdfWrapFull(value,width,size){
  const lines=[];for(const paragraph of String(value??'').replace(/\r\n?/g,'\n').replace(/\t/g,' ').split('\n')){
   if(!paragraph){lines.push('');continue}
   let rest=paragraph;
-  while(rest){let n=0,lastSpace=-1;for(const ch of rest){if(n&&pdfTextWidth(rest.slice(0,n+ch.length),size)*1.13>width)break;n+=ch.length;if(/\s/.test(ch))lastSpace=n}
+  while(rest){let n=0,lastSpace=-1;for(const ch of rest){if(n&&Math.max(pdfTextWidth(rest.slice(0,n+ch.length),size),pdfTextWidth(rest.slice(0,n+ch.length),size,true))*1.02>width)break;n+=ch.length;if(/\s/.test(ch))lastSpace=n}
    if(n<rest.length&&lastSpace>0)n=lastSpace;lines.push(rest.slice(0,n));rest=rest.slice(n);
   }
  }return lines;

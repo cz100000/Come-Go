@@ -26,7 +26,7 @@ function executeRegression(src,imported,backup,cutoff,oldSrc){
   const p=api.reportPresentation(model);open();const html=doc.getElementById("printReport").innerHTML;
   assert(html.includes(`<strong>${htmlEsc(p.closingValue)}</strong>`),'HTML balance '+p.title);
   for(const [label,val] of p.metrics){assert(html.includes(`<span>${htmlEsc(label)}</span><b class="wrap">${htmlEsc(val)}</b>`),'HTML metric '+p.title+' '+label);counts.htmlCells++}
-  for(const section of p.sections)for(const row of section.rows)for(const v of row){assert(html.includes(`>${htmlEsc(v)}</td>`),'HTML cell '+p.title);counts.htmlCells++}
+  const tables=[...html.matchAll(/<tbody>([\s\S]*?)<\/tbody>/g)].map(m=>m[1]);assert(tables.length===p.sections.length,'HTML section count');for(let s=0;s<p.sections.length;s++){const section=p.sections[s],rows=[...tables[s].matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(m=>[...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(v=>v[1]));if(section.rows.length){assert(canon(rows)===canon(section.rows.map(row=>row.map(htmlEsc))),'HTML wrong row/column '+p.title);counts.htmlCells+=section.rows.reduce((n,row)=>n+row.length,0)}}
   const pdf=str(api.reportPdfFile(p));assert(pdf.startsWith('%PDF-1.4')&&pdf.includes('%%EOF'),'PDF structure');
   const startXref=Number(pdf.match(/startxref\n(\d+)\n%%EOF$/)?.[1]);assert(pdf.slice(startXref,startXref+4)==='xref','PDF xref pointer');
   const tokens=[...pdf.matchAll(/Tm \(((?:\\.|[^\\)])*)\) Tj ET/g)].map(m=>m[1]);const set=new Set(tokens);
@@ -34,6 +34,23 @@ function executeRegression(src,imported,backup,cutoff,oldSrc){
   const W=(p.kind==='day'?595.28:841.89)-60;
   const sections=[{columns:[{label:'Kennzahl',width:W*.59},{label:'Wert',width:W*.41}],rows:p.metrics},...p.sections];
   for(const s of sections){const tw=s.columns.reduce((n,c)=>n+c.width,0);for(const row of s.rows){for(let i=0;i<row.length;i++){const lines=api.pdfWrapFull(row[i],s.columns[i].width*W/tw-12,7.2);assert(lines.join('')===String(row[i]).replace(/\r\n?|\n/g,'').replace(/\t/g,' '),'PDF wrapping lost content');for(const line of lines)assert(set.has(api.pdfEscape(line)),'PDF missing wrapped cell '+p.title);counts.pdfCells++}}}
+
+  // Parse row commands in PDF order. Compare each cell to its original column,
+  // including multi-line cells and row continuations across page breaks.
+  const rowTokens=[...pdf.matchAll(/BT \/F1 7\.2 Tf 0 g 1 0 0 1 ([\d.]+) ([\d.]+) Tm \(((?:\\.|[^\\)])*)\) Tj ET/g)].map(m=>({x:Number(m[1]),y:Number(m[2]),text:m[3]}));
+  let cursor=0;
+  for(const s of sections){
+   const tw=s.columns.reduce((n,c)=>n+c.width,0),bounds=[30];
+   for(const c of s.columns)bounds.push(bounds.at(-1)+c.width*W/tw);
+   for(const row of s.rows.length?s.rows:[['Keine Einträge vorhanden.']]){
+    const expected=s.columns.map((c,i)=>api.pdfWrapFull(row[i]??'',c.width*W/tw-12,7.2).map(api.pdfEscape));
+    const n=expected.reduce((sum,c)=>sum+c.length,0),actual=s.columns.map(()=>[]);
+    for(const t of rowTokens.slice(cursor,cursor+n)){const col=bounds.findIndex((x,i)=>i<s.columns.length&&t.x>=x&&t.x<bounds[i+1]);assert(col>=0,'PDF column outside table '+p.title);assert(t.y>=44&&t.y<(p.kind==='day'?841.89:595.28),'PDF text outside page');actual[col].push(t.text)}
+    assert(canon(expected)===canon(actual),'PDF wrong row/column '+p.title);
+    cursor+=n;
+   }
+  }
+  assert(cursor===rowTokens.length,'PDF unexpected table cells '+p.title);
   counts.pdfs++;
   if(mobile){api.uiState.mobileReportType=model.kind;api.uiState.mobileReportYear=model.result.year;api.uiState.mobileReportMonth=model.result.month;api.renderMobileReport();const mobileHtml=doc.getElementById("mobileReportContent").innerHTML;assert(mobileHtml===api.reportMetricHtml(p,true)+p.sections.map(api.reportTableHtml).join(''),'Mobile output mismatch');counts.mobile++}
  }
