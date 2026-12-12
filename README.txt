@@ -1,12 +1,12 @@
-Arbeitszeit PWA V5.73 – zentrale Berichtsarchitektur
+Arbeitszeit PWA V5.74 – 39 Wochenstunden und sichere Datensicherung
 
-Basis: V5.72 Workday-Urlaubsabgleich. Datenstand aktualisiert mit dem Backup vom 13.08.2026.
+V5.74 setzt die Grundsollzeit ab 01.11.2022 auf 7:48 Stunden (39 Stunden pro Woche bei fünf Arbeitstagen). Die Ist-Buchungen, Pausen, Abwesenheiten, Rundung und historischen Importwerte bleiben unverändert. Berechnungsversion 3; Datenschema und lokaler Speicherschlüssel bleiben kompatibel.
+- Bestehende Geräte behalten ihren vollständigen lokalen Datenstand. Neuere private Backups sind nicht Bestandteil des GitHub-Repositories und können separat importiert werden.
+- Unter Auswertungen > Datensicherung und Excel stehen JSON und Excel separat zum Teilen und Herunterladen bereit. Nur die ausdrücklich bestätigte JSON-Sicherung aktualisiert das Sicherungsdatum.
+- Ein offener Arbeitstag wird mit einem größeren roten Zähler neben „Zeiten“ angezeigt. Bereits sachlich geprüfte Altfälle werden bei der reinen Sollzeitkorrektur nicht erneut geöffnet.
+- Die Excel-Tagesübersicht hat konsistente Spalten; die Anzahl berücksichtigter Tage wird einheitlich ermittelt. PDF-Tabellen werden innerhalb der Seitenbreite und mit Platz für Unterschriften erzeugt.
+- Speicherfehler bleiben sichtbar; eine fehlgeschlagene Wiederherstellung behält den bisherigen Zustand. Ein neuer Offline-Cache wird erst nach vollständiger Installation aktiviert.
+- Geprüft: Rechenregeln, Migration aus vollständigem JSON und kompaktem lokalen Speicher, Buchungs- und Abwesenheitserhalt, Tages-/Monats-/Jahres-/Urlaubsmodelle, XLSX-ZIP und Spaltenwerte, PDF-Struktur, Einzeldatei-Export mit simuliertem Teilen/Abbruch, Speicherfehler.
+- Noch am realen iPhone zu prüfen: Google-Drive-Übertragung, sichtbares Layout, Druckdarstellung, Update und Kaltstart im Flugmodus. Vor der Geräteabnahme kein vorhandenes Backup löschen.
 
-Der am 12.08.2026 erfasste Arbeitstag ist vollständig enthalten:
-- Kommen tatsächlich 09:52 / dokumentiert 09:55
-- Gehen tatsächlich und dokumentiert 19:25
-- Pause 60 Minuten
-
-V5.73 vereinheitlicht Tages-, Monats-, Jahres- und Urlaubsergebnisse. Bildschirmberichte, Druckansichten, PDFs und Grafiken beziehen ihre fachlichen Werte aus denselben zentralen Ergebnisobjekten.
-
-Die PWA bleibt vollständig offline nutzbar.
+Hinweis: Die App wird über GitHub Pages bereitgestellt. Arbeitszeitdaten werden auf dem Gerät gespeichert; keine neueren persönlichen Daten in das öffentliche Repository einbetten. Die historische Importbasis und Git-Historie sind weiterhin vorhanden und bedürfen einer separaten Datenschutzbereinigung.
