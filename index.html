@@ -12,7 +12,7 @@
 <link href="icon-180.png" rel="apple-touch-icon" sizes="180x180"/>
 <link href="icon-192.png" rel="icon" sizes="192x192" type="image/png"/>
 <title>Arbeitszeit PWA</title>
-<link href="./app.css?v=5.76" rel="stylesheet"/>
+<link href="./app.css?v=5.77" rel="stylesheet"/>
 </head>
 <body class="today-fixed">
 <main class="app">
@@ -97,6 +97,7 @@
 </div>
 <div class="action-list">
 <button class="action-row" id="shareBackupBtn" type="button"><span class="icon-wrap"><svg class="icon" viewbox="0 0 24 24"><path d="M12 16V4M8 8l4-4 4 4M5 12v8h14v-8"></path></svg></span><span><b>Datensicherung und Excel</b><small>JSON und Excel separat sichern oder teilen</small></span><span class="chev">›</span></button>
+<button class="action-row" id="privateSeedBtn" type="button" hidden><span><b>Aktuellen Datenbestand freischalten</b><small>Nur bei historischem Startbestand</small></span><span class="chev">›</span></button>
 <button class="action-row" id="jsonRestoreBtn" type="button"><span class="icon-wrap"><svg class="icon" viewbox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5M4 4v4.5h4.5"></path></svg></span><span><b>Sicherung wiederherstellen</b><small>JSON-Datei prüfen und einlesen</small></span><span class="chev">›</span></button>
 <input accept="application/json" hidden="" id="restoreFile" type="file"/>
 </div>
@@ -366,8 +367,14 @@
 <div class="unified-card-footer"><button class="cancel" data-close="vacationManagerModal" type="button">Schließen</button><button class="save" id="vacationManagerAdd" type="button">Urlaub eintragen</button></div>
 </div></div>
 
+<div class="modal" id="privateSeedModal" role="dialog" aria-modal="true" aria-labelledby="privateSeedTitle">
+<div class="sheet canonical-card-shell">
+<div class="unified-card-head canonical-card-head"><span class="unified-card-head-spacer"></span><div class="unified-card-title-wrap"><h2 id="privateSeedTitle">Aktueller Datenbestand</h2><div class="unified-card-context">Sicherung vom 12.12.2026</div></div><button class="close-btn" data-close="privateSeedModal" type="button" aria-label="Schließen">×</button></div>
+<div class="unified-card-body canonical-card-body"><p>Diese Installation enthält nur den historischen Startbestand. Die aktuelle Sicherung vom 12.12.2026 (15:10 Uhr) ist verschlüsselt mitgeliefert. Öffne den persönlichen Freischaltlink oder füge den Code einmalig ein. Vorhandene Änderungen werden nicht überschrieben.</p><div class="field"><label for="privateSeedCode">Freischaltcode</label><input id="privateSeedCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Code aus ChatGPT einfügen"></div><div class="unified-inline-error" id="privateSeedError" role="alert" hidden></div></div>
+<div class="unified-card-footer canonical-card-footer"><button class="cancel" id="privateSeedRestore" type="button">JSON einlesen</button><button class="save" id="privateSeedApply" type="button">Übernehmen</button></div></div></div>
 <script src="./imported-data.js"></script>
-<script src="./app.js?v=5.76"></script>
-<script src="./reporting.js?v=5.76"></script>
+<script src="./private-seed.js?v=5.77"></script>
+<script src="./app.js?v=5.77"></script>
+<script src="./reporting.js?v=5.77"></script>
 </body>
 </html>

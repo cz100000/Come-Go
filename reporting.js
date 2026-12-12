@@ -1,4 +1,4 @@
-// V5.76 – one presentation model, passive HTML and PDF renderers.
+// V5.77 – one presentation model, passive HTML and PDF renderers.
 function reportPresentation(model){
  const r=model.result,dur=v=>formatDuration(v,{signed:false}),delta=v=>formatDuration(v),dc=formatDayCount,vd=formatVacationDays,date=k=>formatDate(k,{day:'2-digit',month:'2-digit',year:'numeric'});
  const col=(label,width,align='left')=>({label,width,align});

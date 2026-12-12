@@ -4,7 +4,7 @@ const STORAGE_BACKUP_KEYS=[1,2,3].map(n=>`${STORAGE_KEY}-backup-${n}`);
 const STORAGE_CORRUPT_KEY=STORAGE_KEY+'-corrupt';
 const BACKUP_FORMAT='arbeitszeit-pwa-backup';
 const TRACKING_START_DATE='2022-11-01';
-const APP_VERSION='5.76';
+const APP_VERSION='5.77';
 const BASE_TARGET_MINUTES=468;
 const CURRENT_SCHEMA=14;
 const IMPORT_DATA_VERSION=5;
@@ -993,7 +993,7 @@ function closePrintPreview(){$('printPreview').classList.remove('open');$('print
 
 function init(){
 document.title=`Arbeitszeit PWA · Version ${APP_VERSION}`;
-ensureHolidayYears();saveState();setTimeout(()=>{const reportConsistency=runReportConsistencyTests();try{window.__ARBEITSZEIT_REPORT_TESTS__=reportConsistency}catch(_e){}if(!reportConsistency.ok)console.error('V5.76 Report-Konsistenzprüfung fehlgeschlagen',reportConsistency.failures)},0);
+ensureHolidayYears();saveState();setTimeout(()=>{const reportConsistency=runReportConsistencyTests();try{window.__ARBEITSZEIT_REPORT_TESTS__=reportConsistency}catch(_e){}if(!reportConsistency.ok)console.error('V5.77 Report-Konsistenzprüfung fehlgeschlagen',reportConsistency.failures)},0);
 document.querySelectorAll('.tabbar button').forEach(b=>b.addEventListener('click',()=>showScreen(b.dataset.screen)));
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setTimesView(b.dataset.view)));
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>requestCloseModal(button.dataset.close)));
@@ -1708,6 +1708,62 @@ function bindTodayQuickEvents(){
 }
 
 
+function seedLocalIsNewer(local,exportedAt){
+ const limit=Date.parse(exportedAt);
+ if(Date.parse(local.settings?.lastActivityAt||'')>limit)return true;
+ return Object.values(local.days||{}).some(d=>[d.modifiedAt,d.absenceUpdatedAt,d.absenceCreatedAt,...(d.entries||[]).flatMap(e=>[e.createdAt,e.editedAt])].some(t=>Date.parse(t||'')>limit));
+}
+
+function seedCanonical(v){return JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x)}
+function seedIsPristine(local){
+ if(seedLocalIsNewer(local,PRIVATE_SEED.exportedAt))return false;
+ const fresh=migrateState(null);
+ const clean=days=>Object.fromEntries(Object.entries(days||{}).filter(([k,d])=>!(d.generatedHoliday&&!d.edited&&!d.modifiedAt&&!d.note&&!d.absenceNote&&!d.entries?.length)));
+ if(seedCanonical(clean(local.days))!==seedCanonical(clean(fresh.days)))return false;
+ const skip=new Set(['lastEditedDay','lastActivityAt','lastExternalBackupAt','privateSeedId','countdownCelebratedDate']);
+ const config=s=>Object.fromEntries(Object.entries(s||{}).filter(([k])=>!skip.has(k)));
+ return seedCanonical(config(local.settings))===seedCanonical(config(fresh.settings));
+}
+
+function seedCandidate(payload,local){
+ const result=validateBackupEnvelope(payload);
+ if(payload.exportedAt!==PRIVATE_SEED.exportedAt||result.meta.days!==1148||result.meta.entries!==1972)throw new Error('Datenstand stimmt nicht mit der freigegebenen Sicherung überein.');
+ if(!seedIsPristine(local))throw new Error('Auf diesem Gerät sind neuere Änderungen vorhanden. Sie bleiben unverändert.');
+ const next=migrateState(clone(result.state));next.settings.privateSeedId=PRIVATE_SEED.id;return next;
+}
+function showPrivateSeed(){
+ if(state.settings.privateSeedId===PRIVATE_SEED.id){showToast('Dezember-Datenbestand ist bereits übernommen.');return}
+ if(!seedIsPristine(state)){showToast('Neuere lokale Daten bleiben erhalten.');return}
+ $('privateSeedError').hidden=true;$('privateSeedCode').value='';openModal('privateSeedModal');
+}
+async function applyPrivateSeed(code){
+ const error=$('privateSeedError'),button=$('privateSeedApply');error.hidden=true;
+ if(state.settings.privateSeedId===PRIVATE_SEED.id){closeModal('privateSeedModal');return}
+ if(button.disabled)return;button.disabled=true;
+ try{
+  code=String(code||'').trim().replace(/\s/g,'');if(!/^[a-f0-9]{64}$/i.test(code))throw new Error('Bitte den vollständigen 64-stelligen Freischaltcode eingeben.');
+  if(!globalThis.crypto?.subtle)throw new Error('Bitte die sichere HTTPS-Adresse in Safari öffnen.');
+  const bytes=v=>Uint8Array.from(v.match(/../g),x=>parseInt(x,16));
+  const key=await crypto.subtle.importKey('raw',bytes(code),{name:'AES-GCM'},false,['decrypt']);
+  let decrypted;try{decrypted=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(PRIVATE_SEED.iv)},key,Uint8Array.from(atob(PRIVATE_SEED.ciphertext),c=>c.charCodeAt(0)))}catch(_e){throw new Error('Der Freischaltcode ist ungültig oder die Datei ist beschädigt.')}
+  const payload=JSON.parse(new TextDecoder().decode(decrypted)),previous=state;
+  const next=seedCandidate(payload,previous);
+  state=next;try{ensureHolidayYears();if(!saveState({force:true}))throw new Error('Speichern fehlgeschlagen. Der bisherige Datenstand bleibt erhalten.')}catch(e){state=previous;calculationCache=null;calculationRevision++;throw e}
+  $('privateSeedCode').value='';closeModal('privateSeedModal');$('privateSeedBtn').hidden=true;refreshAllDerivedViews();renderVacationOverview();showToast('Aktueller Dezember-Datenbestand übernommen');
+ }catch(e){error.textContent=e.message||'Übernahme fehlgeschlagen';error.hidden=false}finally{button.disabled=false}
+}
+function bindPrivateSeed(){
+ $('privateSeedBtn').addEventListener('click',showPrivateSeed);
+ $('privateSeedApply').addEventListener('click',()=>applyPrivateSeed($('privateSeedCode').value));
+ $('privateSeedCode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyPrivateSeed(e.target.value)}});
+ $('privateSeedRestore').addEventListener('click',()=>{closeModal('privateSeedModal');$('jsonRestoreBtn').click()});
+ const hash=location.hash.match(/^#seed=([a-f0-9]{64})$/i),code=hash?.[1];
+ if(hash){try{history.replaceState(null,'',location.pathname+location.search)}catch(_e){}}
+ const eligible=seedIsPristine(state);$('privateSeedBtn').hidden=!eligible;
+ if(eligible){showPrivateSeed();if(code)applyPrivateSeed(code)}else if(code)showToast('Vorhandener lokaler Datenstand bleibt unverändert.');
+}
+
+
 function initApp(){
   init();
   bindVacationUiEvents();
@@ -1715,6 +1771,7 @@ function initApp(){
   bindDayMenuEvents();
   bindTodayQuickEvents();
   renderVacationOverview();
+  bindPrivateSeed();
 
   if(storageNotice)setTimeout(()=>showToast(storageNotice),250);
 }
