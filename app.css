@@ -61,3 +61,8 @@ body.times-shadowless .app{position:fixed;inset:0;width:min(100%,620px);height:1
 
 /* V5.73 Berichtskonsistenz */
 .report-checks{margin:12px 0;padding:10px 12px;border:1px solid #e2e7ec;border-radius:10px;background:#fafbfd}.report-checks h3{margin:0 0 6px;font-size:12px}.report-checks div{font-size:10px;line-height:1.4;margin:2px 0}.report-footer{display:flex;justify-content:space-between;gap:12px;margin-top:14px;padding-top:8px;border-top:1px solid #dfe4e8;font-size:9px;color:#66717c}.mobile-report .report-checks{margin:10px 0}.mobile-report .report-checks h3{font-size:13px}.mobile-report .report-checks div{font-size:12px}@media(max-width:640px){.report-footer{flex-direction:column;gap:2px}}
+
+/* V5.74: count beside Times label, not floating outside navigation tab. */
+.tabbar button[data-screen="times"] .times-nav-label{display:inline-flex;align-items:center;justify-content:center;gap:4px;line-height:1.1;white-space:nowrap;max-width:100%;}
+.tabbar button[data-screen="times"] .times-nav-badge{position:static;display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;box-sizing:border-box;padding:0 4px;border:0;border-radius:999px;background:#c82f38;color:#fff;font-size:12px;font-weight:800;line-height:1;box-shadow:none;}
+.tabbar button[data-screen="times"] .times-nav-badge[hidden]{display:none!important;}

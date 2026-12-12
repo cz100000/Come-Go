@@ -4,15 +4,17 @@ const STORAGE_BACKUP_KEYS=[1,2,3].map(n=>`${STORAGE_KEY}-backup-${n}`);
 const STORAGE_CORRUPT_KEY=STORAGE_KEY+'-corrupt';
 const BACKUP_FORMAT='arbeitszeit-pwa-backup';
 const TRACKING_START_DATE='2022-11-01';
-const APP_VERSION='5.73';
+const APP_VERSION='5.74';
+const BASE_TARGET_MINUTES=468;
 const CURRENT_SCHEMA=14;
 const IMPORT_DATA_VERSION=5;
-const CALCULATION_VERSION=2;
+const CALCULATION_VERSION=3;
 const HOLIDAY_REGIONS=Object.freeze({BW:'Baden-Württemberg',BY:'Bayern',BE:'Berlin',BB:'Brandenburg',HB:'Bremen',HH:'Hamburg',HE:'Hessen',MV:'Mecklenburg-Vorpommern',NI:'Niedersachsen',NW:'Nordrhein-Westfalen',RP:'Rheinland-Pfalz',SL:'Saarland',SN:'Sachsen',ST:'Sachsen-Anhalt',SH:'Schleswig-Holstein',TH:'Thüringen'});
 const VERIFIED_CURRENT_DAYS=Object.freeze({"2026-08-04":{"date":"2026-08-04","entries":[{"type":"in","actual":"11:40","logged":"11:40","source":"manual","createdAt":"2026-08-04T15:53:17.154Z","edited":true},{"type":"out","actual":"17:50","logged":"17:50","source":"manual","edited":true,"createdAt":"2026-08-04T16:04:06.868Z"}],"pauseMinutes":0,"absence":null,"absenceCode":null,"note":"","holiday":null,"sourceYear":2026,"archived":false,"excelNetMinutes":0,"excelTargetMinutes":480,"excelDiffMinutes":-480,"excelBalanceMinutes":7311,"excelIncludedInSummary":true,"importDataVersion":4,"absenceNote":"","capturedAfterImport":true,"modifiedAt":"2026-08-04T16:04:10.894Z","edited":true}});
 const MIXED_IMPORT_VACATION_DATES=new Set(['2025-03-18','2025-03-19','2025-03-20','2025-03-21','2025-04-22','2025-04-23','2025-04-24','2025-04-25']);
 const CONFIRMED_TIME_OFF_DATES=new Set(['2023-09-18','2024-01-25','2024-01-26']);
 let storageNotice='';
+let storageWriteFailed=false;
 let lastSavedFingerprint=null;
 let calculationCache=null;
 let calculationRevision=0;
@@ -93,14 +95,14 @@ return (d.entries||[]).some(e=>e&&(['capture','manual'].includes(e.source)||e.ed
 
 function normalizeTargetRules(raw){
 const map=new Map();for(const rule of Array.isArray(raw)?raw:[]){const from=String(rule?.from||''),value=Number(rule?.minutes);if(isDateKey(from)&&from>=TRACKING_START_DATE&&Number.isFinite(value)&&value>0&&value<=1440)map.set(from,{from,minutes:Math.round(value)})}
-map.set(TRACKING_START_DATE,{from:TRACKING_START_DATE,minutes:480});return[...map.values()].sort((a,b)=>a.from.localeCompare(b.from))
+map.set(TRACKING_START_DATE,{from:TRACKING_START_DATE,minutes:BASE_TARGET_MINUTES});return[...map.values()].sort((a,b)=>a.from.localeCompare(b.from))
 }
 function normalizeHolidayRegionRules(raw){
 const map=new Map();for(const rule of Array.isArray(raw)?raw:[]){const from=String(rule?.from||''),region=String(rule?.region||'').toUpperCase();if(isDateKey(from)&&from>=TRACKING_START_DATE&&HOLIDAY_REGIONS[region])map.set(from,{from,region})}
 if(!map.has(TRACKING_START_DATE))map.set(TRACKING_START_DATE,{from:TRACKING_START_DATE,region:'HE'});return[...map.values()].sort((a,b)=>a.from.localeCompare(b.from))
 }
 function effectiveRule(rules,date){let picked=null;for(const rule of rules||[]){if(rule.from<=date)picked=rule;else break}return picked}
-function targetMinutesFromSettings(date,settings){return Number(effectiveRule(normalizeTargetRules(settings?.targetRules),date)?.minutes)||480}
+function targetMinutesFromSettings(date,settings){return Number(effectiveRule(normalizeTargetRules(settings?.targetRules),date)?.minutes)||BASE_TARGET_MINUTES}
 function holidayRegionFromSettings(date,settings){return effectiveRule(normalizeHolidayRegionRules(settings?.holidayRegionRules),date)?.region||'HE'}
 function upsertEffectiveRule(rules,rule,key){const map=new Map((rules||[]).map(item=>[item.from,item]));map.set(rule.from,rule);return[...map.values()].sort((a,b)=>a.from.localeCompare(b.from))}
 function localStateFingerprint(raw){try{const parsed=typeof raw==='string'?JSON.parse(raw):clone(raw);delete parsed.savedAt;return JSON.stringify(parsed)}catch(_e){return null}}
@@ -163,7 +165,7 @@ if(!Array.isArray(d.entries))d.entries=[];d.entries=d.entries.map(e=>({type:e.ty
 }
 function migrateState(raw){
 const migrated=createMigratedState(raw);
-mergeImportedBaseline(migrated);
+ if(!raw||!(Number(raw.settings?.importDataVersion)>=IMPORT_DATA_VERSION))mergeImportedBaseline(migrated);
 const s=normalizeSettingsForCurrentSchema(migrated);
 Object.values(migrated.days).forEach(normalizeDayForCurrentSchema);
 if(!s.lastEditedDay||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s.lastEditedDay)||s.lastEditedDay<TRACKING_START_DATE)s.lastEditedDay=findLatestRelevantDay(migrated.days);
@@ -211,7 +213,7 @@ const primary=localStorage.getItem(STORAGE_KEY);if(primary){try{const loaded=mig
 return migrateState(null)
 }
 function saveState({force=false}={}){
-calculationCache=null;calculationRevision++;try{const compact=compactState(state),fingerprint=JSON.stringify(compact);if(!force&&fingerprint===lastSavedFingerprint)return true;const payload=JSON.stringify({...compact,savedAt:new Date().toISOString()}),previous=localStorage.getItem(STORAGE_KEY);if(previous&&localStateFingerprint(previous)!==fingerprint)rotateLocalBackups(previous);localStorage.setItem(STORAGE_KEY,payload);lastSavedFingerprint=fingerprint;return true}catch(e){storageNotice='Speichern fehlgeschlagen. Bitte ein JSON-Backup exportieren und freien Gerätespeicher prüfen.';if(typeof showToast==='function')showToast(storageNotice);console.error('Arbeitszeit: Speichern fehlgeschlagen',e);return false}
+calculationCache=null;calculationRevision++;try{const compact=compactState(state),fingerprint=JSON.stringify(compact);if(!force&&fingerprint===lastSavedFingerprint)return true;const payload=JSON.stringify({...compact,savedAt:new Date().toISOString()}),previous=localStorage.getItem(STORAGE_KEY);if(previous&&localStateFingerprint(previous)!==fingerprint)rotateLocalBackups(previous);localStorage.setItem(STORAGE_KEY,payload);lastSavedFingerprint=fingerprint;const recovered=storageWriteFailed;storageWriteFailed=false;if(recovered){storageNotice='';if(typeof hideToast==='function')hideToast()}return true}catch(e){storageWriteFailed=true;storageNotice='Speichern fehlgeschlagen. Bitte ein JSON-Backup exportieren und freien Gerätespeicher prüfen.';if(typeof showToast==='function')showToast(storageNotice);console.error('Arbeitszeit: Speichern fehlgeschlagen',e);return false}
 }
 function touchDay(k){state.settings.lastEditedDay=k;state.settings.lastActivityAt=new Date().toISOString();saveState()}
 function dayObject(k,create=false){
@@ -331,7 +333,7 @@ calculationCache={signature,cutoff,balances,metrics,closing:balance};return calc
 function balanceThrough(k){const start=Number(state.settings.startBalanceMinutes)||0;if(k<TRACKING_START_DATE)return start;const l=ledger();if(k>=l.cutoff)return l.closing;return Object.prototype.hasOwnProperty.call(l.balances,k)?l.balances[k]:start}
 function balanceBefore(k){const d=parseDateKey(k);d.setDate(d.getDate()-1);return balanceThrough(dateKey(d))}
 function dayStatus(d){
-const entries=d?.entries||[],code=dayAbsenceCode(d);if(code&&entries.length)return absenceDuration(d)==='half'?'Halbe Abwesenheit + Arbeitszeit':'Abwesenheit + Arbeitszeit';if(code)return'Abwesenheit erfasst';
+const entries=d?.entries||[],code=dayAbsenceCode(d);if(code&&entries.length)return absenceDuration(d)==='half'?(calculateDay(d).incomplete?'Unvollständige Buchung am halben Abwesenheitstag':'Halbe Abwesenheit + Arbeitszeit'):'Abwesenheit + Arbeitszeit';if(code)return'Abwesenheit erfasst';
 if(!entries.length)return'Keine Buchung';if(entries[0]?.type==='out')return'Kommen fehlt';
 for(let i=0;i<entries.length;i++){const expected=i%2===0?'in':'out';if(entries[i]?.type!==expected)return expected==='in'?'Kommen fehlt':'Gehen fehlt'}
 const c=calculateDay(d);if(!c.plausible)return'Unvollständig';if(entries.at(-1)?.type==='in')return'Gehen fehlt';return c.complete?'Vollständig':'Unvollständig';
@@ -343,10 +345,10 @@ clearTimeout(uiState.pendingUndo.timer);uiState.pendingUndo=null;
 }
 function hideToast(){const t=$('toast');if(!t)return;t.classList.remove('show');t.replaceChildren()}
 function showToast(msg){
-clearPendingUndo();const t=$('toast');t.replaceChildren();const span=document.createElement('span');span.textContent=msg;t.appendChild(span);t.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(hideToast,2300)
+clearPendingUndo();const t=$('toast');if(!t)return;t.replaceChildren();const span=document.createElement('span');span.textContent=storageWriteFailed?storageNotice:msg;t.appendChild(span);t.classList.add('show');clearTimeout(showToast.timer);if(!storageWriteFailed)showToast.timer=setTimeout(hideToast,2300)
 }
 function showUndoToast(message,undo){
-clearPendingUndo();const t=$('toast');t.replaceChildren();const span=document.createElement('span');span.textContent=message;const button=document.createElement('button');button.type='button';button.textContent='Rückgängig';button.addEventListener('click',()=>{const action=uiState.pendingUndo?.undo;clearPendingUndo();hideToast();if(action)action()});t.append(span,button);t.classList.add('show');clearTimeout(showToast.timer);const timer=setTimeout(()=>{uiState.pendingUndo=null;hideToast()},5200);uiState.pendingUndo={undo,timer};
+if(storageWriteFailed){showToast(storageNotice);return}clearPendingUndo();const t=$('toast');t.replaceChildren();const span=document.createElement('span');span.textContent=message;const button=document.createElement('button');button.type='button';button.textContent='Rückgängig';button.addEventListener('click',()=>{const action=uiState.pendingUndo?.undo;clearPendingUndo();hideToast();if(action)action()});t.append(span,button);t.classList.add('show');clearTimeout(showToast.timer);const timer=setTimeout(()=>{uiState.pendingUndo=null;hideToast()},5200);uiState.pendingUndo={undo,timer};
 }
 function updateDayQuickButton(){
 const button=$('timesQuickAddBtn');if(!button)return;
@@ -472,6 +474,7 @@ else pause.textContent=`Pause: ${snap.totalPause} von ${snap.requiredBreak} Min.
 if(allowCelebrate)maybeCelebrateCountdown(snap);
 }
 function updateClock(){
+ if(lastIssueIndicatorDate!==todayKey())renderWorkdayIssueIndicators();
 const dateEl=$('todayDateShort');if(dateEl)dateEl.textContent=new Intl.DateTimeFormat('de-DE',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}).format(new Date());
 if(document.body.classList.contains('today-fixed')){updateTodayPunchState();updateCountdown()}
 }
@@ -621,15 +624,15 @@ function earliestYear(){return Number(TRACKING_START_DATE.slice(0,4))}
 
 /* V5.73: zentrale Ergebnisobjekte – einzige fachliche Quelle für Anzeige, Auswertung, Bericht, Grafik und PDF. */
 function reportIssueForDayResult(result){
-const d=result.day,c=result.calc,issues=[];
-if(c.incomplete)issues.push({date:result.date,kind:'incomplete',label:'Unvollständige Buchung'});
-if(c.missing&&!d.workdayIssueReview?.label)issues.push({date:result.date,kind:'missing',label:'Notwendige Zeitbuchung fehlt'});
+const d=result.day,c=result.calc,issues=[],review=workdayIssueForDate(result.date,{includeReviewed:true});
+if(c.incomplete&&!review?.reviewed)issues.push({date:result.date,kind:'incomplete',label:'Unvollständige Buchung'});
+if((c.missing||review?.kind==='missing')&&!review?.reviewed)issues.push({date:result.date,kind:'missing',label:'Notwendige Zeitbuchung fehlt'});
 if(d.absence&&(d.entries||[]).length&&absenceDuration(d)==='full')issues.push({date:result.date,kind:'absence-conflict',label:'Abwesenheit und Arbeitszeit gleichzeitig erfasst'});
 return issues;
 }
 function dayResult(k){
 const day=dayObject(k),calc=calculateDay(day),metric=metricForDay(day),code=dayAbsenceCode(day),entries=(day.entries||[]).map((entry,index)=>({index,type:entry.type,actual:entry.actual||'',logged:entry.logged||'',source:entrySource(day,entry)}));
-const result={kind:'day',date:k,day,calc,metric,balance:balanceThrough(k),status:dayStatus(day),entries,absenceCode:code,absenceLabel:code?absenceLabel(code):'',absenceDuration:day.absence?absenceDuration(day):null,note:day.note||'',absenceNote:day.absenceNote||'',reviewLabel:day.workdayIssueReview?.label||''};
+const result={kind:'day',date:k,day,calc,metric,balance:balanceThrough(k),status:dayStatus(day),entries,absenceCode:code,absenceLabel:code?absenceLabel(code):'',absenceDuration:day.absence?absenceDuration(day):null,note:day.note||'',absenceNote:day.absenceNote||'',reviewLabel:workdayIssueForDate(k,{includeReviewed:true})?.reviewed?(day.workdayIssueReview?.label||''):''};
 result.issues=reportIssueForDayResult(result);return result;
 }
 function reportIssuesForRange(start,end){
@@ -655,7 +658,7 @@ function reportIssuesHtml(issues){if(!issues?.length)return'';return`<section cl
 function sameReportNumber(a,b){return Number(a||0)===Number(b||0)}
 function runReportConsistencyTests(){
 const failures=[],years=[];
-for(let y=2022;y<=2026;y++){
+for(let y=Number(TRACKING_START_DATE.slice(0,4));y<=new Date().getFullYear();y++){
  const yr=yearResult(y),ym=buildYearReportModel(y).result;let ok=true;
  const fail=msg=>{ok=false;failures.push(`${y}: ${msg}`)};
  if(!sameReportNumber(yr.openingBalance+yr.annualDelta,yr.closingBalance))fail('Jahresendstand != Anfang + Veränderung');
@@ -810,12 +813,20 @@ state.settings.lastActivityAt=nowIso;saveState();closeModal('quickAbsenceModal')
 }
 
 function workdayIssueSignature(k,d,kind,status){return JSON.stringify({date:k,kind,status,entries:(d.entries||[]).map(e=>({type:e.type,actual:e.actual||'',logged:e.logged||''})),pauseMinutes:Number(d.pauseMinutes)||0,absence:d.absence||null,absenceCode:dayAbsenceCode(d),absenceDuration:absenceDuration(d),targetMinutes:targetMinutesForDate(k,d)})}
-function workdayIssueForDate(k,{includeReviewed=false}={}){const d=dayObject(k);if(k>=todayKey()||scheduledTargetMinutes(k)<=0)return null;const entries=d.entries||[],halfAbsence=!!d.absence&&absenceDuration(d)==='half';if(d.absence&&!halfAbsence)return null;let kind=null,status='';if(!entries.length){kind='missing';status=halfAbsence?'Arbeitszeit zum halben Abwesenheitstag fehlt':'Ohne Buchung'}else{status=dayStatus(d);if(status==='Vollständig'||status==='Halbe Abwesenheit + Arbeitszeit')return null;kind='incomplete'}const signature=workdayIssueSignature(k,d,kind,status),review=d.workdayIssueReview;if(!includeReviewed&&review?.signature===signature)return null;return{date:k,kind,status,signature,reviewed:review?.signature===signature}}
+function workdayReviewMatches(review,signature){
+ if(!review?.signature)return false;if(review.signature===signature)return true;
+ try{const before=JSON.parse(review.signature),after=JSON.parse(signature);
+ if(!([480,240].includes(before.targetMinutes)&&after.targetMinutes===before.targetMinutes*39/40))return false;
+ before.targetMinutes=after.targetMinutes;return JSON.stringify(before)===signature;}catch(_e){return false}
+}
+function workdayIssueForDate(k,{includeReviewed=false}={}){const d=dayObject(k);if(k>=todayKey()||k<TRACKING_START_DATE)return null;const entries=d.entries||[];if(scheduledTargetMinutes(k)<=0&&!entries.length)return null;const halfAbsence=!!d.absence&&absenceDuration(d)==='half';if(d.absence&&!halfAbsence)return null;let kind=null,status='';if(!entries.length){kind='missing';status=halfAbsence?'Arbeitszeit zum halben Abwesenheitstag fehlt':'Ohne Buchung'}else{status=dayStatus(d);if(status==='Vollständig'||(status==='Halbe Abwesenheit + Arbeitszeit'&&!calculateDay(d).incomplete))return null;if(halfAbsence&&calculateDay(d).incomplete)status='Unvollständige Buchung am halben Abwesenheitstag';kind='incomplete'}const signature=workdayIssueSignature(k,d,kind,status),review=d.workdayIssueReview;const reviewed=workdayReviewMatches(review,signature);if(!includeReviewed&&reviewed)return null;return{date:k,kind,status,signature,reviewed}}
 function workdayIssues(){const result=[],end=parseDateKey(todayKey());end.setDate(end.getDate()-1);let current=parseDateKey(TRACKING_START_DATE);for(;current<=end;current.setDate(current.getDate()+1)){const issue=workdayIssueForDate(dateKey(current));if(issue)result.push(issue)}return result}
 function confirmWorkdayIssue(date){const issue=workdayIssueForDate(date,{includeReviewed:true});if(!issue){showToast('Für diesen Tag besteht kein offener Prüfhinweis mehr.');refreshAllDerivedViews();return}if(!confirm('Der Tag wurde geprüft. Die angezeigten Minusstunden sind korrekt und es sind keine weiteren Eingaben erforderlich?'))return;const d=dayObject(date,true);d.workdayIssueReview={signature:issue.signature,reviewedAt:new Date().toISOString(),label:'Geprüft – Minusstunden sind korrekt'};state.days[date]=d;touchDay(date);closeModal('workdayIssuesModal');refreshAllDerivedViews();showToast('Arbeitstag als geprüft bestätigt. Der Zähler unter „Zeiten“ wurde aktualisiert.')}
+let lastIssueIndicatorDate='';
 function renderWorkdayIssueIndicators(){
+ lastIssueIndicatorDate=todayKey();
 const issues=workdayIssues(),count=issues.length,badge=$('timesOpenBadge'),row=$('timesOpenWorkdays');
-if(badge){badge.hidden=!count;badge.textContent=count>99?'99+':String(count);badge.setAttribute('aria-label',`${count} ${count===1?'offener Arbeitstag':'offene Arbeitstage'}`)}
+if(badge){badge.hidden=!count;badge.textContent=count>99?'99+':String(count);badge.setAttribute('aria-label',`${count} ${count===1?'offener Arbeitstag':'offene Arbeitstage'}`);badge.closest('button')?.setAttribute('aria-label',count?`Zeiten, ${count} ${count===1?'offener Arbeitstag':'offene Arbeitstage'}`:'Zeiten')}
 if(row){row.hidden=!count;if(count)$('timesOpenWorkdaysTitle').textContent=`${count} ${count===1?'offener Arbeitstag':'offene Arbeitstage'}`}
 }
 function openWorkdayIssues(){
@@ -860,7 +871,7 @@ function downloadBlob(name,blob){const a=document.createElement('a');a.href=URL.
 function backupTimestamp(date=new Date()){return `${dateKey(date)}_${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`}
 function createBackupPayload(exportedAt=new Date()){return{format:BACKUP_FORMAT,version:2,appVersion:APP_VERSION,exportedAt:exportedAt.toISOString(),schemaVersion:CURRENT_SCHEMA,recordCount:Object.values(state.days||{}).reduce((n,d)=>n+(d.entries?.length||0),0),dayCount:Object.keys(state.days||{}).length,state:clone(state)}}
 function createBackupFile(stamp=backupTimestamp(),exportedAt=new Date()){const payload=createBackupPayload(exportedAt);return new File([JSON.stringify(payload)],`Arbeitszeit_Backup_${stamp}.json`,{type:'application/json',lastModified:exportedAt.getTime()})}
-function validateBackupEnvelope(raw){if(!raw||typeof raw!=='object'||raw.format!==BACKUP_FORMAT)throw new Error('Die Datei gehört nicht zu dieser Arbeitszeit-App.');if(!raw.state||typeof raw.state!=='object')throw new Error('Die Sicherung enthält keinen vollständigen App-Zustand.');const suppliedSchema=Math.max(Number(raw.schemaVersion)||0,Number(raw.state?.schemaVersion)||0,Number(raw.state?.settings?.schemaVersion)||0);if(suppliedSchema>CURRENT_SCHEMA)throw new Error(`Diese Sicherung verwendet Datenschema ${suppliedSchema}. Die installierte App unterstützt höchstens Schema ${CURRENT_SCHEMA}. Bitte zuerst die App aktualisieren.`);const checked=validateStateShape(raw.state),expanded=checked.compact===true?expandCompact(checked):checked;const days=Object.values(expanded.days||{}),entries=days.reduce((n,d)=>n+(d.entries?.length||0),0);return{state:expanded,meta:{exportedAt:raw.exportedAt||raw.savedAt||null,appVersion:raw.appVersion||'unbekannt',days:days.length,entries}}}
+function validateBackupEnvelope(raw){if(!raw||typeof raw!=='object'||raw.format!==BACKUP_FORMAT)throw new Error('Die Datei gehört nicht zu dieser Arbeitszeit-App.');if(!raw.state||typeof raw.state!=='object')throw new Error('Die Sicherung enthält keinen vollständigen App-Zustand.');const suppliedSchema=Math.max(Number(raw.schemaVersion)||0,Number(raw.state?.schemaVersion)||0,Number(raw.state?.settings?.schemaVersion)||0);if(suppliedSchema>CURRENT_SCHEMA)throw new Error(`Diese Sicherung verwendet Datenschema ${suppliedSchema}. Die installierte App unterstützt höchstens Schema ${CURRENT_SCHEMA}. Bitte zuerst die App aktualisieren.`);const checked=validateStateShape(raw.state),expanded=checked.compact===true?expandCompact(checked):checked;const days=Object.values(expanded.days||{}),entries=days.reduce((n,d)=>n+(d.entries?.length||0),0);if(raw.dayCount!=null&&Number(raw.dayCount)!==days.length)throw new Error('Anzahl der Tagesdatensätze stimmt nicht überein.');if(raw.recordCount!=null&&Number(raw.recordCount)!==entries)throw new Error('Anzahl der Buchungen stimmt nicht überein.');return{state:expanded,meta:{exportedAt:raw.exportedAt||raw.savedAt||null,appVersion:raw.appVersion||'unbekannt',days:days.length,entries}}}
 const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(data){let c=0xffffffff;for(const b of data)c=CRC_TABLE[(c^b)&255]^(c>>>8);return(c^0xffffffff)>>>0}
 function u16(n){return new Uint8Array([n&255,(n>>>8)&255])}function u32(n){return new Uint8Array([n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255])}
@@ -876,14 +887,14 @@ function exportDays(){return calendarRecords(TRACKING_START_DATE,todayKey())}
 function makeWorkbook(){
 const days=exportDays(),countable=days.filter(d=>isCountable(d,todayKey())),first=countable[0]?.date||days[0]?.date||'',last=countable.at(-1)?.date||days.at(-1)?.date||'';
 const totals=countable.reduce((a,d)=>{const c=calculateDay(d);a.net+=c.net;a.target+=c.target;a.pause+=c.appliedPause;a.diff+=c.diff;a.entries+=(d.entries||[]).length;return a},{net:0,target:0,pause:0,diff:0,entries:0});
-const overview=[[H('Kennzahl'),H('Wert')],[T('Sicherungsdatum'),T(new Date().toLocaleString('de-DE'))],[T('Datenzeitraum'),T(first&&last?`${first} bis ${last}`:'Keine Daten')],[T('App-Version'),T(APP_VERSION)],[T('Aktueller Zeitkontostand'),DUR(balanceThrough(todayKey()),true)],[T('Gesamte Nettoarbeitszeit'),DUR(totals.net)],[T('Gesamte Sollzeit'),DUR(totals.target)],[T('Gesamte Pausenzeit'),DUR(totals.pause)],[T('Gesamte Differenz'),DUR(totals.diff,true)],[T('Anzahl erfasster Arbeitstage'),{v:countable.length,t:'n'}],[T('Anzahl einzelner Buchungen'),{v:totals.entries,t:'n'}]];
+const overview=[[H('Kennzahl'),H('Wert')],[T('Sicherungsdatum'),T(new Date().toLocaleString('de-DE'))],[T('Datenzeitraum'),T(first&&last?`${first} bis ${last}`:'Keine Daten')],[T('App-Version'),T(APP_VERSION)],[T('Aktueller Zeitkontostand'),DUR(balanceThrough(todayKey()),true)],[T('Gesamte Nettoarbeitszeit'),DUR(totals.net)],[T('Gesamte Sollzeit'),DUR(totals.target)],[T('Gesamte Pausenzeit'),DUR(totals.pause)],[T('Gesamte Differenz'),DUR(totals.diff,true)],[T('Berücksichtigte Kalendertage'),{v:countable.length,t:'n'}],[T('Anzahl einzelner Buchungen'),{v:totals.entries,t:'n'}]];
 const daily=[[H('Datum'),H('Wochentag'),H('Erster Arbeitsbeginn'),H('Letztes Arbeitsende'),H('Bruttozeit'),H('Automatische Pause'),H('Manuelle Pause'),H('Gesamte Pause'),H('Nettozeit'),H('Sollzeit'),H('Tagesdifferenz'),H('Zeitkontostand nach diesem Tag'),H('Status'),H('Kommentar')]];
-for(const d of days){const dr=dayResult(d.date),c=dr.calc,ins=(d.entries||[]).filter(e=>e.type==='in'),outs=(d.entries||[]).filter(e=>e.type==='out');daily.push([D(d.date),T(formatDate(d.date,{weekday:'long'})),TM(ins[0]?.logged||ins[0]?.actual),TM(outs.at(-1)?.logged||outs.at(-1)?.actual),DUR(c.gross),DUR(0),DUR(0),DUR(c.enteredPause),DUR(c.appliedPause),DUR(c.net),DUR(c.target),DUR(c.diff,true),DUR(dr.balance,true),T(dr.status),T(d.note||d.absenceNote||'')])}
+for(const d of days){const dr=dayResult(d.date),c=dr.calc,ins=(d.entries||[]).filter(e=>e.type==='in'),outs=(d.entries||[]).filter(e=>e.type==='out');daily.push([D(d.date),T(formatDate(d.date,{weekday:'long'})),TM(ins[0]?.logged||ins[0]?.actual),TM(outs.at(-1)?.logged||outs.at(-1)?.actual),DUR(c.gross),DUR(0),DUR(c.enteredPause),DUR(c.appliedPause),DUR(c.net),DUR(c.target),DUR(c.diff,true),DUR(dr.balance,true),T(dr.status),T(d.note||d.absenceNote||'')])}
 const bookings=[[H('Datum'),H('Typ'),H('Tatsächliche Uhrzeit'),H('Dokumentierte Uhrzeit'),H('Herkunft'),H('Manuell geändert'),H('Änderungszeitpunkt')]];
 for(const d of days)for(const e of d.entries||[])bookings.push([D(d.date),T(e.type==='in'?'Kommen':'Gehen'),TM(e.actual),TM(e.logged),T(entrySource(d,e)),T(e.edited||d.edited?'Ja':'Nein'),T((e.editedAt||d.modifiedAt||'').replace('T',' ').slice(0,19))]);
-const months=[[H('Monat'),H('Nettozeit'),H('Sollzeit'),H('Pausenzeit'),H('Monatsdifferenz'),H('Zeitkontostand am Monatsende'),H('Anzahl Arbeitstage')]],years=[[H('Jahr'),H('Nettozeit'),H('Sollzeit'),H('Pausenzeit'),H('Jahresdifferenz'),H('Zeitkontostand am Jahresende'),H('Anzahl Arbeitstage')]];
-const monthKeys=[...new Set(countable.map(d=>d.date.slice(0,7)))].sort();for(const mk of monthKeys){const [y,m]=mk.split('-').map(Number),ss=monthResult(y,m-1);months.push([T(new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric'}).format(new Date(y,m-1,1))),DUR(ss.net),DUR(ss.target),DUR(ss.pause),DUR(ss.diff,true),DUR(ss.closing,true),{v:ss.days.filter(d=>isCountable(d,ss.cutoff)).length,t:'n'}])}
-const yearKeys=[...new Set(countable.map(d=>Number(d.date.slice(0,4))))].sort();for(const y of yearKeys){const ss=yearResult(y);years.push([{v:y,t:'n'},DUR(ss.net),DUR(ss.target),DUR(ss.pause),DUR(ss.diff,true),DUR(ss.closing,true),{v:ss.months.reduce((n,m)=>n+m.days.filter(d=>isCountable(d,m.cutoff)).length,0),t:'n'}])}
+const months=[[H('Monat'),H('Nettozeit'),H('Sollzeit'),H('Pausenzeit'),H('Monatsdifferenz'),H('Zeitkontostand am Monatsende'),H('Berücksichtigte Tage')]],years=[[H('Jahr'),H('Nettozeit'),H('Sollzeit'),H('Pausenzeit'),H('Jahresdifferenz'),H('Zeitkontostand am Jahresende'),H('Berücksichtigte Tage')]];
+const monthKeys=[...new Set(countable.map(d=>d.date.slice(0,7)))].sort();for(const mk of monthKeys){const [y,m]=mk.split('-').map(Number),ss=monthResult(y,m-1);months.push([T(new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric'}).format(new Date(y,m-1,1))),DUR(ss.net),DUR(ss.target),DUR(ss.pause),DUR(ss.diff,true),DUR(ss.closing,true),{v:ss.days.filter(dr=>dr.calc.counted).length,t:'n'}])}
+const yearKeys=[...new Set(countable.map(d=>Number(d.date.slice(0,4))))].sort();for(const y of yearKeys){const ss=yearResult(y);years.push([{v:y,t:'n'},DUR(ss.net),DUR(ss.target),DUR(ss.pause),DUR(ss.diff,true),DUR(ss.closing,true),{v:ss.months.reduce((n,m)=>n+m.days.filter(dr=>dr.calc.counted).length,0),t:'n'}])}
 const history=[[H('Datum'),H('Import Netto'),H('Neu Netto'),H('Delta Netto'),H('Import Soll'),H('Neu Soll'),H('Delta Soll'),H('Import Saldo'),H('Neu Saldo'),H('Delta Saldo'),H('Import Tagesstand'),H('Neu Tagesstand'),H('Delta Tagesstand'),H('Historisch einbezogen'),H('Bereinigung / Hinweis')]];
 for(const d of days.filter(x=>x.sourceYear||Number.isFinite(Number(x.excelDiffMinutes)))){const dr=dayResult(d.date),c=dr.calc,legacyNet=Number(d.excelNetMinutes)||0,legacyTarget=Number(d.excelTargetMinutes)||0,legacyDiff=Number(d.excelDiffMinutes)||0,legacyBalance=Number(d.excelBalanceMinutes)||0,currentBalance=dr.balance;history.push([D(d.date),DUR(legacyNet),DUR(c.net),DUR(c.net-legacyNet,true),DUR(legacyTarget),DUR(c.target),DUR(c.target-legacyTarget,true),DUR(legacyDiff,true),DUR(c.diff,true),DUR(c.diff-legacyDiff,true),DUR(legacyBalance,true),DUR(currentBalance,true),DUR(currentBalance-legacyBalance,true),T(d.excelIncludedInSummary===false?'Nein':'Ja'),T(d.dataCorrection||'')])}
 const settings=[[H('Einstellung'),H('Wert')],[T('Name im Bericht'),T(state.settings.employeeName||'')],[T('Tägliche Sollzeit heute'),DUR(targetMinutesFromSettings(todayKey(),state.settings))],[T('Sollzeitregeln'),T(normalizeTargetRules(state.settings.targetRules).map(r=>`${r.from}: ${formatDuration(r.minutes,{signed:false})}`).join(' | '))],[T(`Startwert Zeitkonto am ${TRACKING_START_DATE}`),DUR(state.settings.startBalanceMinutes||0,true)],[T('Feiertagsregion heute'),T(HOLIDAY_REGIONS[holidayRegionFromSettings(todayKey(),state.settings)])],[T('Bundeslandregeln'),T(normalizeHolidayRegionRules(state.settings.holidayRegionRules).map(r=>`${r.from}: ${HOLIDAY_REGIONS[r.region]}`).join(' | '))],[T('Heiligabend frei'),T(state.settings.freeChristmasEve!==false?'Ja':'Nein')],[T('Silvester frei'),T(state.settings.freeNewYearsEve!==false?'Ja':'Nein')],[T('Countdown aktiviert'),T(state.settings.countdownEnabled!==false?'Ja':'Nein')],[T('Retro-Buchungston'),T(state.settings.bookingSoundEnabled===true?'Ja':'Nein')],[T('Unterschriftsbereich'),T(state.settings.reportSignature!==false?'Ja':'Nein')],...[...Object.entries(vacationEntitlements()).sort(([a],[b])=>a.localeCompare(b)).flatMap(([year,value])=>[[T(`Urlaubsanspruch ${year}`),{v:Math.max(0,Number(value.days)||0),t:'n'}],[T(`Urlaubsübertrag ${year}`),{v:Math.max(0,Number(value.carryover)||0),t:'n'}]])],[T('Datenschema'),{v:CURRENT_SCHEMA,t:'n'}],[T('App-Version'),T(APP_VERSION)]];
@@ -896,13 +907,37 @@ files.push({name:'xl/styles.xml',data:`<?xml version="1.0" encoding="UTF-8" stan
 sheets.forEach((sh,i)=>files.push({name:`xl/worksheets/sheet${i+1}.xml`,data:sheetXml(sh[1],sh[2],{filter:sh[3],freeze:true})}));return new Blob([zipStore(files)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})
 }
 function createExcelFile(stamp=backupTimestamp(),exportedAt=new Date()){return new File([makeWorkbook()],`Arbeitszeit_Auswertung_${stamp}.xlsx`,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',lastModified:exportedAt.getTime()})}
-async function createPackage(){const now=new Date(),stamp=backupTimestamp(now);return[createBackupFile(stamp,now),createExcelFile(stamp,now)]}
-async function sharePackage(){try{const files=await createPackage();if(navigator.share&&navigator.canShare?.({files})){await navigator.share({title:'Arbeitszeit-Sicherung',files});openBackupSuccessConfirm()}else openShareFallback(files)}catch(e){if(e?.name!=='AbortError'){console.error(e);try{openShareFallback(await createPackage())}catch(inner){alert(`Sicherung konnte nicht erstellt werden: ${inner.message}`)}}}}
-function openShareFallback(files){uiState.pendingShareFiles=files;uiState.fallbackShareCompleted={json:false,excel:false};const [jsonFile,xlsxFile]=files;$('fallbackJsonName').textContent=jsonFile.name;$('fallbackExcelName').textContent=xlsxFile.name;openModal('shareFallbackModal')}
-function downloadFallbackFile(kind){const file=uiState.pendingShareFiles?.[kind==='json'?0:1];if(!file)return;downloadBlob(file.name,file);uiState.fallbackShareCompleted[kind]=true;showToast(`${kind==='json'?'JSON-Sicherung':'Excel-Auswertung'} gespeichert`);if(uiState.fallbackShareCompleted.json&&uiState.fallbackShareCompleted.excel){setTimeout(()=>{closeModal('shareFallbackModal');openBackupSuccessConfirm()},150)}}
+function sharePackage(){
+ const now=new Date(),stamp=backupTimestamp(now);
+ uiState.pendingShareFiles=[createBackupFile(stamp,now),null];
+ $('fallbackJsonName').textContent=uiState.pendingShareFiles[0].name;
+ $('fallbackExcelName').textContent='Excel wird separat beim Export erstellt';
+ openModal('shareFallbackModal');
+}
+async function downloadFallbackFile(kind,share=true){
+ try{
+ const isJson=kind==='json';
+ const file=isJson?uiState.pendingShareFiles?.[0]:createExcelFile();
+ if(!file)throw new Error('Bitte Sicherungsdialog erneut öffnen.');
+ if(uiState.backupBusy)return;
+ uiState.backupBusy=true;
+ try{
+  if(share&&navigator.share&&navigator.canShare?.({files:[file]})){
+   try{await navigator.share({files:[file]});}catch(e){if(e?.name==='AbortError')return;downloadBlob(file.name,file)}
+  }else downloadBlob(file.name,file);
+  if(isJson){closeModal('shareFallbackModal');openBackupSuccessConfirm();}
+  else showToast('Excel-Export gestartet. Zielordner bitte prüfen.');
+ }finally{uiState.backupBusy=false}
+ }catch(e){alert('Export fehlgeschlagen: '+(e.message||'Unbekannter Fehler'))}
+}
 function openBackupSuccessConfirm(){openModal('backupSuccessModal')}
-function cancelBackupSuccess(){closeModal('backupSuccessModal')}
-function confirmBackupSuccess(){state.settings.lastExternalBackupAt=new Date().toISOString();storageNotice='';saveState(true);renderSettings();closeModal('backupSuccessModal');showToast('Externe Sicherung bestätigt')}
+function cancelBackupSuccess(){closeModal('backupSuccessModal');openModal('shareFallbackModal')}
+function confirmBackupSuccess(){
+ const previous=state.settings.lastExternalBackupAt,notice=storageNotice;
+ state.settings.lastExternalBackupAt=new Date().toISOString();
+ if(!saveState({force:true})){state.settings.lastExternalBackupAt=previous;storageNotice=notice||storageNotice;return}
+ storageNotice='';renderSettings();closeModal('backupSuccessModal');showToast('JSON-Sicherung bestätigt');
+}
 function formatExternalBackup(value){if(!value)return'Noch nicht bestätigt';const date=new Date(value);if(Number.isNaN(date.getTime()))return'Noch nicht bestätigt';return new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(date)}
 function pdfWinAnsiByte(ch){
 const code=ch.charCodeAt(0),map={0x20ac:128,0x201a:130,0x0192:131,0x201e:132,0x2026:133,0x2020:134,0x2021:135,0x02c6:136,0x2030:137,0x0160:138,0x2039:139,0x0152:140,0x017d:142,0x2018:145,0x2019:146,0x201c:147,0x201d:148,0x2022:149,0x2013:150,0x2014:151,0x02dc:152,0x2122:153,0x0161:154,0x203a:155,0x0153:156,0x017e:158,0x0178:159};
@@ -927,12 +962,12 @@ parts.push(pdfBytes(xref));return new Blob(parts,{type:'application/pdf'})
 }
 function pdfReportPages({title,subtitle,closingLabel,closingValue,metrics,columns,rows,signature}){
 const pageW=841.89,pageH=595.28,margin=30,tableW=pageW-margin*2,rowH=17,headerH=21,created=new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short'}).format(new Date()),name=state.settings.employeeName||'Arbeitszeitnachweis',periodText=String(subtitle||'').replace(/^Zeitraum:\s*/,'')||'–',streams=[];
-const firstRows=16,nextRows=25;let cursor=0,pageNo=0;
+const totalColumnWidth=columns.reduce((n,col)=>n+col.width,0);if(totalColumnWidth>tableW)columns=columns.map(col=>({...col,width:col.width*tableW/totalColumnWidth}));let cursor=0,pageNo=0;
 while(cursor<rows.length||pageNo===0){const cmd=[],first=pageNo===0;pdfText(cmd,name,margin,pageH-34,15,true);pdfText(cmd,title,margin,pageH-54,12,true);pdfText(cmd,subtitle,margin,pageH-70,8.5,false);pdfText(cmd,`Erstellt: ${created}`,pageW-margin,pageH-34,8,false,'right');pdfText(cmd,`Seite ${pageNo+1}`,pageW-margin,pageH-50,8,false,'right');pdfText(cmd,`Berichtszeitraum: ${periodText} · Erstellt: ${created} · App-Version ${APP_VERSION}`,margin,14,7,false);pdfLine(cmd,margin,pageH-79,pageW-margin,pageH-79,.25,1.2);
 let tableTop;
 if(first){pdfFillRect(cmd,margin,pageH-135,tableW,42,.965);pdfText(cmd,closingLabel,margin+12,pageH-111,9,false);pdfText(cmd,closingValue,pageW-margin-12,pageH-113,20,true,'right');let my=pageH-160;for(let i=0;i<metrics.length;i++){const col=i%2,row=Math.floor(i/2),x=margin+col*(tableW/2),y=my-row*20;pdfText(cmd,metrics[i][0],x,y,8.2,false,'left',tableW/2-100);pdfText(cmd,metrics[i][1],x+tableW/2-12,y,8.5,true,'right');pdfLine(cmd,x,y-5,x+tableW/2-12,y-5,.88,.45)}tableTop=pageH-160-Math.ceil(metrics.length/2)*20-18}else tableTop=pageH-98;
 let x=margin;pdfFillRect(cmd,margin,tableTop-headerH,tableW,headerH,.91);for(const col of columns){pdfText(cmd,col.label,col.align==='right'?x+col.width-5:x+5,tableTop-14,7.2,true,col.align==='right'?'right':'left',col.width-10);pdfLine(cmd,x,tableTop,x,tableTop-headerH,.8,.45);x+=col.width}pdfLine(cmd,x,tableTop,x,tableTop-headerH,.8,.45);pdfLine(cmd,margin,tableTop,pageW-margin,tableTop,.65,.6);pdfLine(cmd,margin,tableTop-headerH,pageW-margin,tableTop-headerH,.65,.6);
-const maxRows=first?firstRows:nextRows,chunk=rows.slice(cursor,cursor+maxRows);let y=tableTop-headerH;for(const row of chunk){let cx=margin;y-=rowH;for(let i=0;i<columns.length;i++){const col=columns[i],value=row[i]??'';pdfText(cmd,value,col.align==='right'?cx+col.width-5:cx+5,y+5.5,6.8,false,col.align==='right'?'right':'left',col.width-10);pdfLine(cmd,cx,y+rowH,cx,y,.88,.35);cx+=col.width}pdfLine(cmd,cx,y+rowH,cx,y,.88,.35);pdfLine(cmd,margin,y,pageW-margin,y,.88,.35)}
+const maxRows=Math.max(1,Math.floor((tableTop-headerH-(signature?76:30))/rowH)),chunk=rows.slice(cursor,cursor+maxRows);let y=tableTop-headerH;for(const row of chunk){let cx=margin;y-=rowH;for(let i=0;i<columns.length;i++){const col=columns[i],value=row[i]??'';pdfText(cmd,value,col.align==='right'?cx+col.width-5:cx+5,y+5.5,6.8,false,col.align==='right'?'right':'left',col.width-10);pdfLine(cmd,cx,y+rowH,cx,y,.88,.35);cx+=col.width}pdfLine(cmd,cx,y+rowH,cx,y,.88,.35);pdfLine(cmd,margin,y,pageW-margin,y,.88,.35)}
 cursor+=chunk.length;if(cursor>=rows.length&&signature){const sy=Math.max(42,y-34);pdfLine(cmd,margin,sy,margin+220,sy,.35,.7);pdfLine(cmd,pageW-margin-220,sy,pageW-margin,sy,.35,.7);pdfText(cmd,'Datum / Unterschrift Mitarbeiter',margin,sy-13,7.5);pdfText(cmd,'Datum / Bestätigung',pageW-margin-220,sy-13,7.5)}streams.push(cmd.join('\n'));pageNo++}
 return streams
 }
@@ -963,7 +998,7 @@ reportShell(model.title,model.subtitle,summary,`<table><thead><tr><th>Nr.</th><t
 
 function init(){
 document.title=`Arbeitszeit PWA · Version ${APP_VERSION}`;
-ensureHolidayYears();saveState();setTimeout(()=>{const reportConsistency=runReportConsistencyTests();try{window.__ARBEITSZEIT_REPORT_TESTS__=reportConsistency}catch(_e){}if(!reportConsistency.ok)console.error('V5.73 Report-Konsistenzprüfung fehlgeschlagen',reportConsistency.failures)},0);
+ensureHolidayYears();saveState();setTimeout(()=>{const reportConsistency=runReportConsistencyTests();try{window.__ARBEITSZEIT_REPORT_TESTS__=reportConsistency}catch(_e){}if(!reportConsistency.ok)console.error('V5.74 Report-Konsistenzprüfung fehlgeschlagen',reportConsistency.failures)},0);
 document.querySelectorAll('.tabbar button').forEach(b=>b.addEventListener('click',()=>showScreen(b.dataset.screen)));
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setTimesView(b.dataset.view)));
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>requestCloseModal(button.dataset.close)));
@@ -982,9 +1017,9 @@ $('monthReportBtn').addEventListener('click',()=>openMobileReport('month'));
 $('yearReportBtn').addEventListener('click',()=>openMobileReport('year'));
 $('chartMonthMode').addEventListener('click',()=>setChartMode('month'));$('chartYearMode').addEventListener('click',()=>setChartMode('year'));$('chartHistoryMode').addEventListener('click',()=>setChartMode('history'));$('chartYear').addEventListener('change',()=>{uiState.chartSelection=null;renderOvertimeChart()});
 $('closeMobileReport').addEventListener('click',closeMobileReport);$('mobileReportPrev').addEventListener('click',()=>shiftMobileReport(-1));$('mobileReportNext').addEventListener('click',()=>shiftMobileReport(1));$('mobileReportPrint').addEventListener('click',printMobileReport);$('mobileReportShare').addEventListener('click',shareMobileReportPdf);$('closePrintPreview').addEventListener('click',closePrintPreview);$('printReportBtn').addEventListener('click',printCurrentReport);
-$('shareBackupBtn').addEventListener('click',sharePackage);$('fallbackJsonBtn').addEventListener('click',()=>downloadFallbackFile('json'));$('fallbackExcelBtn').addEventListener('click',()=>downloadFallbackFile('excel'));$('backupSuccessNo').addEventListener('click',cancelBackupSuccess);$('backupSuccessYes').addEventListener('click',confirmBackupSuccess);$('jsonRestoreBtn').addEventListener('click',()=>$('restoreFile').click());$('restoreFile').addEventListener('change',e=>restoreJSON(e.target.files[0]));
+$('shareBackupBtn').addEventListener('click',sharePackage);$('fallbackJsonBtn').addEventListener('click',()=>downloadFallbackFile('json'));$('fallbackExcelBtn').addEventListener('click',()=>downloadFallbackFile('excel'));$('fallbackJsonDownload')?.addEventListener('click',()=>downloadFallbackFile('json',false));$('fallbackExcelDownload')?.addEventListener('click',()=>downloadFallbackFile('excel',false));$('backupSuccessNo').addEventListener('click',cancelBackupSuccess);$('backupSuccessYes').addEventListener('click',confirmBackupSuccess);$('jsonRestoreBtn').addEventListener('click',()=>$('restoreFile').click());$('restoreFile').addEventListener('change',e=>restoreJSON(e.target.files[0]));
 ['employeeName','checkpointBalance','freeChristmasEve','freeNewYearsEve','countdownEnabled','bookingSoundEnabled','reportSignature'].forEach(id=>$(id).addEventListener('change',saveSettings));
-updateClock();setInterval(updateClock,1000);window.addEventListener('resize',()=>{if(document.body.classList.contains('today-fixed')){renderTodayCapture(dayObject(todayKey()));updateCountdown({allowCelebrate:false})}});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.body.classList.contains('today-fixed')){updateClock();updateCountdown()}});renderToday();
+updateClock();setInterval(updateClock,1000);window.addEventListener('resize',()=>{if(document.body.classList.contains('today-fixed')){renderTodayCapture(dayObject(todayKey()));updateCountdown({allowCelebrate:false})}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateClock();renderWorkdayIssueIndicators();if(document.body.classList.contains('today-fixed'))updateCountdown()}});renderToday();
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
 
@@ -1119,7 +1154,7 @@ function requestDayCardClose(){
   uiState.dayCardDraft=null;uiState.dayCardOriginal=null;closeModal('dayModal');
 }
 
-function effectiveTargetRuleToday(){return effectiveRule(normalizeTargetRules(state.settings.targetRules),todayKey())||{from:TRACKING_START_DATE,minutes:480}}
+function effectiveTargetRuleToday(){return effectiveRule(normalizeTargetRules(state.settings.targetRules),todayKey())||{from:TRACKING_START_DATE,minutes:BASE_TARGET_MINUTES}}
 function effectiveRegionRuleToday(){return effectiveRule(normalizeHolidayRegionRules(state.settings.holidayRegionRules),todayKey())||{from:TRACKING_START_DATE,region:'HE'}}
 
 function saveSettings(){
@@ -1132,7 +1167,7 @@ function settingsCardFooter(html){$('settingsCardFooter').innerHTML=html}
 
 function renderSettingsTarget(){
   const current=effectiveTargetRuleToday();$('settingsModalTitle').textContent='Sollzeit bearbeiten';$('settingsModalContext').textContent=`Aktuell ${formatDuration(current.minutes,{signed:false})} h seit ${formatDate(current.from,{day:'2-digit',month:'2-digit',year:'numeric'})}`;
-  $('settingsCardBody').innerHTML=`<div class="unified-form"><div class="field"><label for="settingsTargetHours">Neue Sollzeit</label><div class="native-input-shell"><input id="settingsTargetHours" type="time" value="${clockFromMinutes(current.minutes)}"></div></div><div class="field"><label for="settingsTargetFrom">Gültig ab</label><div class="native-input-shell"><input id="settingsTargetFrom" type="date" min="${TRACKING_START_DATE}" value="${todayKey()}"></div></div><div id="settingsCardError" class="unified-inline-error" hidden role="alert"></div><div class="unified-rule-note"><b>Historische Grundregel</b><p>Seit dem 01.11.2022 beträgt die Grundsollzeit verbindlich 8:00 Stunden. Frühere Excel-Werte von 7:48 Stunden werden nicht übernommen. Eine neue Sollzeit gilt erst ab dem ausdrücklich gewählten Datum.</p></div></div>`;
+  $('settingsCardBody').innerHTML=`<div class="unified-form"><div class="field"><label for="settingsTargetHours">Neue Sollzeit</label><div class="native-input-shell"><input id="settingsTargetHours" type="time" value="${clockFromMinutes(current.minutes)}"></div></div><div class="field"><label for="settingsTargetFrom">Gültig ab</label><div class="native-input-shell"><input id="settingsTargetFrom" type="date" min="${TRACKING_START_DATE}" value="${todayKey()}"></div></div><div id="settingsCardError" class="unified-inline-error" hidden role="alert"></div><div class="unified-rule-note"><b>Historische Grundregel</b><p>Seit dem 01.11.2022 beträgt die Grundsollzeit verbindlich 7:48 Stunden (39 Wochenstunden bei fünf Arbeitstagen). Eine neue Sollzeit gilt erst ab dem ausdrücklich gewählten Datum.</p></div></div>`;
   settingsCardFooter('<button type="button" class="cancel" id="settingsTargetCancel">Abbrechen</button><button type="button" class="save" id="settingsTargetApply">Übernehmen</button>');$('settingsTargetCancel').addEventListener('click',requestSettingsCardClose);$('settingsTargetApply').addEventListener('click',applyTargetRule);uiState.settingsCardBaseline=settingsCardFormSnapshot();
 }
 function renderSettingsRegion(){
@@ -1169,7 +1204,7 @@ function applyTargetRule(){
   const from=$('settingsTargetFrom')?.value,value=$('settingsTargetHours')?.value,newMinutes=minutes(value),error=$('settingsCardError');
   if(!isDateKey(from)||from<TRACKING_START_DATE){if(error){error.hidden=false;error.textContent='Gültigkeitsdatum ab 01.11.2022 wählen.'}else showToast('Gültigkeitsdatum prüfen');return}
   if(!isClock(value)||newMinutes<=0){if(error){error.hidden=false;error.textContent='Gültige tägliche Sollzeit eingeben.'}else showToast('Sollzeit prüfen');return}
-  if(from===TRACKING_START_DATE&&newMinutes!==480){error.hidden=false;error.textContent='Die verbindliche Grundsollzeit ab 01.11.2022 bleibt 8:00 Stunden. Wähle für eine spätere Änderung ein späteres Gültigkeitsdatum.';return}
+  if(from===TRACKING_START_DATE&&newMinutes!==BASE_TARGET_MINUTES){error.hidden=false;error.textContent='Die verbindliche Grundsollzeit ab 01.11.2022 bleibt 7:48 Stunden. Wähle für eine spätere Änderung ein späteres Gültigkeitsdatum.';return}
   const exact=normalizeTargetRules(state.settings.targetRules).some(r=>r.from===from&&r.minutes===newMinutes);if(exact){error.hidden=false;error.textContent='Diese Sollzeitregel besteht bereits.';return}
   const form={hours:value,from},message=`Sollzeit ab ${formatDate(from,{day:'2-digit',month:'2-digit',year:'numeric'})} auf ${formatDuration(newMinutes,{signed:false})} Stunden ändern? Frühere Zeiträume bleiben unverändert.`;
   if(from<=todayKey()){settingsAskConfirm({title:'Rückwirkende Sollzeit bestätigen',message,confirmLabel:'Sollzeit übernehmen',returnView:'target',form,onConfirm:()=>commitTargetRule(from,newMinutes)});return}commitTargetRule(from,newMinutes);
@@ -1194,7 +1229,7 @@ function restoreJSON(file){
 }
 function cancelRestore(){uiState.pendingRestoreResult=null;if($('restoreFile'))$('restoreFile').value='';closeModal('restoreConfirmModal')}
 function proceedRestore(){
-  if(!uiState.pendingRestoreResult)return;try{const safety=createBackupFile();downloadBlob(safety.name.replace('.json','_vor_Wiederherstellung.json'),safety);state=migrateState(uiState.pendingRestoreResult.state);if(!saveState())throw new Error('Speichern fehlgeschlagen');uiState.pendingRestoreResult=null;closeModal('restoreConfirmModal');refreshAllDerivedViews();showToast('Sicherung wiederhergestellt');setTimeout(()=>location.reload(),500)}catch(e){alert(`Sicherung konnte nicht wiederhergestellt werden: ${e.message||'ungültige Datei'}`)}finally{if($('restoreFile'))$('restoreFile').value=''}
+  if(!uiState.pendingRestoreResult)return;const previous=state;let persisted=false;try{const safety=createBackupFile();downloadBlob(safety.name.replace('.json','_vor_Wiederherstellung.json'),safety);state=migrateState(clone(uiState.pendingRestoreResult.state));ensureHolidayYears();if(!saveState()){state=previous;calculationCache=null;calculationRevision++;throw new Error('Speichern fehlgeschlagen; bisheriger Stand bleibt aktiv')}persisted=true;uiState.pendingRestoreResult=null;closeModal('restoreConfirmModal');refreshAllDerivedViews();showToast('Sicherung wiederhergestellt');setTimeout(()=>location.reload(),500)}catch(e){if(!persisted){state=previous;calculationCache=null;calculationRevision++}alert(`Sicherung konnte nicht wiederhergestellt werden: ${e.message||'ungültige Datei'}`)}finally{if($('restoreFile'))$('restoreFile').value=''}
 }
 
 function removeInlineModalConfirm(id){const modal=$(id),sheet=modal?.querySelector('.sheet');sheet?.classList.remove('inline-confirm-active');sheet?.querySelector('.inline-card-confirm')?.remove()}

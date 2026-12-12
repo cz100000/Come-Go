@@ -12,7 +12,7 @@
 <link href="icon-180.png" rel="apple-touch-icon" sizes="180x180"/>
 <link href="icon-192.png" rel="icon" sizes="192x192" type="image/png"/>
 <title>Arbeitszeit PWA</title>
-<link href="./app.css" rel="stylesheet"/>
+<link href="./app.css?v=5.74" rel="stylesheet"/>
 </head>
 <body class="today-fixed">
 <main class="app">
@@ -96,7 +96,7 @@
 <input hidden="" id="reportMonth" type="month"/><select hidden="" id="reportYear"></select>
 </div>
 <div class="action-list">
-<button class="action-row" id="shareBackupBtn" type="button"><span class="icon-wrap"><svg class="icon" viewbox="0 0 24 24"><path d="M12 16V4M8 8l4-4 4 4M5 12v8h14v-8"></path></svg></span><span><b>Sicherung und Excel teilen</b><small>JSON und Excel als zwei einzelne Dateien</small></span><span class="chev">›</span></button>
+<button class="action-row" id="shareBackupBtn" type="button"><span class="icon-wrap"><svg class="icon" viewbox="0 0 24 24"><path d="M12 16V4M8 8l4-4 4 4M5 12v8h14v-8"></path></svg></span><span><b>Datensicherung und Excel</b><small>JSON und Excel separat sichern oder teilen</small></span><span class="chev">›</span></button>
 <button class="action-row" id="jsonRestoreBtn" type="button"><span class="icon-wrap"><svg class="icon" viewbox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5M4 4v4.5h4.5"></path></svg></span><span><b>Sicherung wiederherstellen</b><small>JSON-Datei prüfen und einlesen</small></span><span class="chev">›</span></button>
 <input accept="application/json" hidden="" id="restoreFile" type="file"/>
 </div>
@@ -118,7 +118,7 @@
 <h2 class="settings-topic-title" id="settingsWorkTitle">Arbeitszeit</h2>
 <button class="settings-compact-row settings-disclosure" id="openTargetRuleBtn" type="button">
 <span class="settings-row-copy"><b>Tägliche Sollzeit</b><small id="targetCurrentSince">Gültig seit 01.11.2022</small></span>
-<span class="settings-row-value"><strong id="targetCurrentValue">8:00 h</strong><i aria-hidden="true">›</i></span>
+<span class="settings-row-value"><strong id="targetCurrentValue">7:48 h</strong><i aria-hidden="true">›</i></span>
 </button>
 <button class="settings-compact-row settings-disclosure" id="openStartBalanceBtn" type="button">
 <span class="settings-row-copy"><b>Startwert Zeitkonto</b><small>Am 01.11.2022 · kritische Einstellung</small></span>
@@ -170,7 +170,7 @@
 </main>
 <nav aria-label="Hauptnavigation" class="tabbar">
 <button class="active" data-screen="today" type="button"><svg class="icon" viewbox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-6v-6H9v6H3z"></path></svg><span>Heute</span></button>
-<button data-screen="times" type="button"><span class="tab-icon-wrap"><svg class="icon" viewbox="0 0 24 24"><circle cx="10" cy="10" r="7"></circle><path d="M10 6v4l3 2M15.5 15.5 20 20"></path></svg><span aria-label="Offene Arbeitstage" class="times-nav-badge" hidden id="timesOpenBadge"></span></span><span>Zeiten</span></button>
+<button data-screen="times" type="button"><span class="tab-icon-wrap"><svg class="icon" viewbox="0 0 24 24"><circle cx="10" cy="10" r="7"></circle><path d="M10 6v4l3 2M15.5 15.5 20 20"></path></svg></span><span class="times-nav-label">Zeiten <span aria-label="Offene Arbeitstage" class="times-nav-badge" hidden id="timesOpenBadge"></span></span></button>
 <button data-screen="reports" type="button"><svg class="icon" viewbox="0 0 24 24"><path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"></path></svg><span>Auswertung</span></button>
 <button data-screen="settings" type="button"><svg class="icon" viewbox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"></path></svg><span>Einstellungen</span></button>
 </nav>
@@ -301,7 +301,7 @@
 </div>
 <div aria-labelledby="shareFallbackTitle" aria-modal="true" class="modal" id="shareFallbackModal" role="dialog">
 <div class="sheet compact-action-sheet canonical-card-shell">
-<div class="unified-card-head canonical-card-head"><span aria-hidden="true" class="unified-card-head-spacer"></span><div class="unified-card-title-wrap"><h2 id="shareFallbackTitle">Dateien einzeln sichern</h2></div><button aria-label="Sicherungsdialog schließen" class="close-btn" data-close="shareFallbackModal" type="button">×</button></div><div class="unified-card-body canonical-card-body"><p class="share-fallback-intro">Das gemeinsame Teilen mehrerer Dateien wird von diesem Gerät oder Browser nicht unterstützt. Beide Dateien können einzeln gespeichert oder geteilt werden.</p><button class="dialog-action dialog-action-secondary share-file-button" id="fallbackJsonBtn" type="button"><b>JSON-Sicherung speichern</b><small id="fallbackJsonName"></small></button><button class="dialog-action dialog-action-secondary share-file-button" id="fallbackExcelBtn" type="button"><b>Excel-Auswertung speichern</b><small id="fallbackExcelName"></small></button></div>
+<div class="unified-card-head canonical-card-head"><span aria-hidden="true" class="unified-card-head-spacer"></span><div class="unified-card-title-wrap"><h2 id="shareFallbackTitle">Dateien einzeln sichern</h2></div><button aria-label="Sicherungsdialog schließen" class="close-btn" data-close="shareFallbackModal" type="button">×</button></div><div class="unified-card-body canonical-card-body"><p class="share-fallback-intro">Bitte die JSON-Datei zuerst einzeln sichern und im Zielordner prüfen. Excel ist eine zusätzliche Auswertung und ersetzt kein JSON-Backup.</p><button class="dialog-action dialog-action-secondary share-file-button" id="fallbackJsonBtn" type="button"><b>JSON-Sicherung teilen</b><small id="fallbackJsonName"></small></button><button class="dialog-action dialog-action-secondary" id="fallbackJsonDownload" type="button">JSON direkt herunterladen</button><button class="dialog-action dialog-action-secondary share-file-button" id="fallbackExcelBtn" type="button"><b>Excel-Auswertung teilen</b><small id="fallbackExcelName"></small></button><button class="dialog-action dialog-action-secondary" id="fallbackExcelDownload" type="button">Excel direkt herunterladen</button></div>
 
 
 
@@ -311,7 +311,7 @@
 <div aria-labelledby="backupSuccessTitle" aria-modal="true" class="modal confirm-modal" id="backupSuccessModal" role="dialog">
 <div class="sheet confirm-sheet canonical-card-shell">
 <div class="unified-card-head canonical-card-head"><span aria-hidden="true" class="unified-card-head-spacer"></span><div class="unified-card-title-wrap"><h2 id="backupSuccessTitle">Sicherung gespeichert?</h2></div><span aria-hidden="true" class="unified-card-head-spacer"></span></div>
-<div class="unified-card-body canonical-card-body"><p>Wurde die Sicherung erfolgreich gespeichert?</p><p class="unified-help">Erst nach deiner Bestätigung wird der Sicherungshinweis zurückgesetzt.</p></div>
+<div class="unified-card-body canonical-card-body"><p>Ist die JSON-Datei im Zielordner vorhanden und hat sie eine plausible Dateigröße?</p><p class="unified-help">Bitte prüfe die Datei mit der Endung .json. Eine TXT-Datei oder Excel allein ist keine vollständige Sicherung. Erst nach deiner Bestätigung wird das Sicherungsdatum aktualisiert.</p></div>
 <div class="modal-actions unified-card-footer canonical-card-footer"><button class="cancel" id="backupSuccessNo" type="button">Nein</button><button class="save" id="backupSuccessYes" type="button">Ja, gespeichert</button></div>
 </div>
 </div>
@@ -365,6 +365,6 @@
 <div class="unified-card-footer"><button class="cancel" data-close="vacationManagerModal" type="button">Schließen</button><button class="save" id="vacationManagerAdd" type="button">Urlaub eintragen</button></div>
 </div></div>
 <script src="./imported-data.js"></script>
-<script src="./app.js"></script>
+<script src="./app.js?v=5.74"></script>
 </body>
 </html>
