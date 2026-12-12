@@ -1,7 +1,13 @@
+Arbeitszeit PWA V5.75 – 39 Wochenstunden, sichere Datensicherung und verschlüsselter Startdatenbestand
+
+Aktueller technischer Änderungsverlauf: CHANGELOG.md (V5.73–V5.75, Prüfungen und verbindliche Entwicklungsregeln).
+V5.75 ergänzt einen verschlüsselten Startdatenbestand; einmalige lokale Freischaltung, neuere lokale Änderungen werden anhand von Zeitstempeln geschützt. Der vollständige persönliche Datenvergleich befindet sich in der separaten privaten Änderungsakte. Freischaltcode nicht im Repository speichern.
+
+Historische Dokumentation zur V5.74:
 Arbeitszeit PWA V5.74 – 39 Wochenstunden und sichere Datensicherung
 
 V5.74 setzt die Grundsollzeit ab 01.11.2022 auf 7:48 Stunden (39 Stunden pro Woche bei fünf Arbeitstagen). Die Ist-Buchungen, Pausen, Abwesenheiten, Rundung und historischen Importwerte bleiben unverändert. Berechnungsversion 3; Datenschema und lokaler Speicherschlüssel bleiben kompatibel.
-- Bestehende Geräte behalten ihren vollständigen lokalen Datenstand. Neuere private Backups sind nicht Bestandteil des GitHub-Repositories und können separat importiert werden.
+- Bestehende Geräte behalten ihren vollständigen lokalen Datenstand. Unverschlüsselte neuere private Backups sind nicht Bestandteil des GitHub-Repositories und können separat importiert werden.
 - Unter Auswertungen > Datensicherung und Excel stehen JSON und Excel separat zum Teilen und Herunterladen bereit. Nur die ausdrücklich bestätigte JSON-Sicherung aktualisiert das Sicherungsdatum.
 - Ein offener Arbeitstag wird mit einem größeren roten Zähler neben „Zeiten“ angezeigt. Bereits sachlich geprüfte Altfälle werden bei der reinen Sollzeitkorrektur nicht erneut geöffnet.
 - Die Excel-Tagesübersicht hat konsistente Spalten; die Anzahl berücksichtigter Tage wird einheitlich ermittelt. PDF-Tabellen werden innerhalb der Seitenbreite und mit Platz für Unterschriften erzeugt.
