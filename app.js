@@ -310,10 +310,10 @@ const k=d?.date||cutoff,target=targetMinutesForDate(k,d),entries=d?.entries||[],
 if(beforeStart||future)return{gross:0,net:0,target:beforeStart?0:target,diff:0,complete:true,plausible:true,workedNet:0,appliedPause:0,enteredPause,counted:false,missing:false,incomplete:false};
 let gross=0;
 if(validation.plausible&&validation.logged)for(let i=0;i+1<entries.length;i+=2)gross+=validation.logged[i+1]-validation.logged[i];
-const pausePlausible=enteredPause<=gross,valid=validation.complete&&validation.plausible&&pausePlausible,net=valid?Math.max(0,gross-enteredPause):0,code=dayAbsenceCode(d),hasAbsence=!!code;
+const pausePlausible=enteredPause<=gross,valid=validation.complete&&validation.plausible&&pausePlausible,partial=!validation.complete&&validation.plausible&&pausePlausible&&gross>0,net=valid||(!today&&partial)?Math.max(0,gross-enteredPause):0,code=dayAbsenceCode(d),hasAbsence=!!code;
 let counted=false;if(!today)counted=target>0||entries.length>0||hasAbsence||!!holidayNameForDate(k);else counted=valid||(hasAbsence&&(target===0||(code==='timeOff'&&absenceDuration(d)==='full')));
 const missing=!today&&target>0&&!entries.length&&(!hasAbsence||(absenceDuration(d)==='half'&&code!=='timeOff')),incomplete=entries.length>0&&!valid;
-return{gross,net,target,diff:counted?net-target:0,complete:validation.complete&&pausePlausible,plausible:validation.plausible&&pausePlausible,workedNet:net,appliedPause:valid?enteredPause:0,enteredPause,counted,missing,incomplete};
+return{gross,net,target,diff:counted?net-target:0,complete:validation.complete&&pausePlausible,plausible:validation.plausible&&pausePlausible,workedNet:net,appliedPause:valid||(!today&&partial)?enteredPause:0,enteredPause,counted,missing,incomplete};
 }
 const METRIC_KEYS=['net','target','pause','diff','vacation','sick','timeOff','other','incomplete','missing'];
 function emptyMetric(){return{net:0,target:0,pause:0,diff:0,vacation:0,sick:0,timeOff:0,other:0,incomplete:0,missing:0}}
@@ -331,6 +331,7 @@ let balance=Number(state.settings.startBalanceMinutes)||0;const balances={},metr
 for(const k of dateRange(TRACKING_START_DATE,cutoff)){const d=dayObject(k),m=metricForDay(d,cutoff);balance+=m.diff;balances[k]=balance;metrics[k]=m}
 calculationCache={signature,cutoff,balances,metrics,closing:balance};return calculationCache;
 }
+function aggregateLedgerRange86(from,to){const sum=emptyMetric(),l=ledger(),start=from<TRACKING_START_DATE?TRACKING_START_DATE:from,end=endMin(to,l.cutoff);if(start<=end)for(const k of dateRange(start,end))addMetric(sum,l.metrics[k]||emptyMetric());return sum}
 function balanceThrough(k){const start=Number(state.settings.startBalanceMinutes)||0;if(k<TRACKING_START_DATE)return start;const l=ledger();if(k>=l.cutoff)return l.closing;return Object.prototype.hasOwnProperty.call(l.balances,k)?l.balances[k]:start}
 function balanceBefore(k){const d=parseDateKey(k);d.setDate(d.getDate()-1);return balanceThrough(dateKey(d))}
 function dayStatus(d){
@@ -581,7 +582,7 @@ button.addEventListener('pointercancel',reset);
 button.addEventListener('lostpointercapture',()=>{if(pointer!==null)reset()});
 button.addEventListener('dragstart',e=>e.preventDefault());
 }
-function setTimesView(v){uiState.currentView=v;uiState.monthDrill=null;uiState.yearDrill=null;uiState.monthParentYear=null;uiState.weekMonth=null;uiState.periodPick=null;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));renderTimes();updateDayQuickButton()}
+function setTimesView(v){const key=dateKey(uiState.cursorDate);if(v==='month'&&uiState.weekMonth)uiState.cursorDate=parseDateKey(uiState.weekMonth+'-01');else if(v!=='week'&&key<TRACKING_START_DATE)uiState.cursorDate=parseDateKey(TRACKING_START_DATE);uiState.currentView=v;uiState.monthDrill=null;uiState.yearDrill=null;uiState.monthParentYear=null;uiState.weekMonth=null;uiState.periodPick=null;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));renderTimes();updateDayQuickButton()}
 function updateTimesWeekendControl(visible,disabled=false){const wrap=$('timesHeaderWeekend'),toggle=$('headerWeekendToggle');if(!wrap||!toggle)return;wrap.classList.toggle('is-hidden',!visible);toggle.checked=!!state.settings.showWeekends;toggle.disabled=!!disabled;wrap.title=disabled?'Wochenende wird angezeigt, weil dort Daten vorhanden sind.':''}
 function renderTimes(){
  renderWorkdayIssueIndicators();const v=uiState.currentView,k=dateKey(uiState.cursorDate);
@@ -602,8 +603,8 @@ function openContextReport(){
  if(v==='month')monthReport(Number(k.slice(0,4)),Number(k.slice(5,7))-1);
  if(v==='year')yearReport(Number(k.slice(0,4)));
 }
-function openAccount86(){uiState.accountReturn=uiState.currentView==='history'?'week':uiState.currentView;uiState.currentView='history';renderTimes()}
-function closeAccount86(){uiState.currentView=uiState.accountReturn||'week';renderTimes()}
+function openAccount86(){if(uiState.currentView==='history')return;uiState.accountReturn=uiState.currentView;uiState.currentView='history';renderTimes();document.querySelector('.app')?.scrollTo(0,0)}
+function closeAccount86(){uiState.currentView=uiState.accountReturn||'week';renderTimes();document.querySelector('.app')?.scrollTo(0,0)}
 function choosePeriod86(v,key,monthKey=null){
  uiState.currentView=v;uiState.cursorDate=parseDateKey(key<TRACKING_START_DATE&&v!=='week'?TRACKING_START_DATE:key);uiState.weekMonth=monthKey;uiState.periodPick=null;
  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));renderTimes();document.querySelector('.app')?.scrollTo(0,0);
@@ -629,7 +630,7 @@ function renderPeriod86(v,key){
   next=w<dateKey(weekStart(now))&&(!uiState.weekMonth||addDays(parseDateKey(w),7).slice(0,7)===uiState.weekMonth);
  }else if(v==='month'){
   r=monthResult(y,m);title=new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric'}).format(d);heading='Arbeitswochen';updateTimesWeekendControl(false);
-  items=monthWeekResults(y,m).map(w=>({key:w.calendarStart,label:isoWeekLabel(w.calendarStart).split(' / ')[0],title:isoWeekLabel(w.calendarStart),status:fmt(w.start)+' – '+fmt(w.cutoff),value:w.periodDelta,net:w.workedMinutes,warning:w.issues.length>0,action:"choosePeriod86('week','"+w.calendarStart+"','"+mk+"')"}));
+  items=monthWeekResults(y,m).map(w=>({key:w.calendarStart,label:isoWeekLabel(w.calendarStart).split(' / ')[0],title:isoWeekLabel(w.calendarStart),status:fmt(w.start)+' – '+fmt(w.end)+(w.cutoff<w.end?' · bis '+fmt(w.cutoff):''),value:w.periodDelta,net:w.workedMinutes,warning:w.issues.length>0,action:"choosePeriod86('week','"+w.calendarStart+"','"+mk+"')"}));
   previous=mk>TRACKING_START_DATE.slice(0,7);next=mk<now.slice(0,7);
  }else{
   r=yearResult(y);title=String(y);heading='Arbeitsmonate';updateTimesWeekendControl(false);
@@ -638,7 +639,7 @@ function renderPeriod86(v,key){
  }
  const delta=v==='year'?r.annualDelta:r.periodDelta,vals=items.map(i=>i.value||0),scale=Math.max(60,...vals.map(Math.abs)),step=278/Math.max(1,items.length);
  const chart='<svg viewBox="0 0 320 158" aria-hidden="true">'+[1,.5,0,-.5,-1].map(n=>{const yy=68-n*53;return '<line x1="38" x2="316" y1="'+yy+'" y2="'+yy+'" stroke="'+(n?'#e1e5eb':'#9aa5b2')+'"/><text x="33" y="'+(yy+3)+'" text-anchor="end">'+(n?((n>0?'+':'−')+Math.round(Math.abs(n*scale)/6)/10):'0')+'</text>'}).join('')+items.map((i,n)=>{const h=Math.abs(i.value||0)/scale*53,x=38+step*n+step*.18,yy=i.value>0?68-h:68;return '<g data-period-pick="'+n+'"><rect x="'+(38+n*step)+'" y="6" width="'+step+'" height="150" fill="transparent"/><rect x="'+x+'" y="'+yy+'" width="'+step*.64+'" height="'+(i.value===null?0:Math.max(1,h))+'" rx="3" fill="'+(i.value<0?'#caa4a0':uiState.periodPick===n?'#506e91':'#9db1c9')+'"/><text x="'+(38+step*(n+.5))+'" y="146" text-anchor="middle">'+esc(i.label)+'</text></g>'}).join('')+'</svg>';
- const selected=items[uiState.periodPick],details=selected?esc(selected.title)+' · '+(selected.value===null?'Geplant':formatDuration(selected.value)):'Balken antippen für Details';
+ const selected=items[uiState.periodPick],details=selected?esc(selected.title)+' · '+(selected.value===null?'Nicht verrechnet':formatDuration(selected.value)):'Balken antippen für Details';
  const rows=items.map((i,n)=>'<button type="button" class="period86-row'+(uiState.periodPick===n?' chosen':'')+'" '+(i.action?'onclick="'+i.action+'"':'disabled')+'><span><b>'+esc(i.title)+'</b><small class="'+(i.warning?'warn86':'')+'">'+esc(i.status||'')+'</small></span><span class="period86-values"><b class="'+(i.value<0?'red':i.value>0?'green':'neutral')+'">'+(i.value===null?'–':formatDuration(i.value))+'</b>'+(i.net===null?'':'<small>Netto '+periodValue86(i.net)+'</small>')+'</span><span aria-hidden="true">›</span></button>').join('');
  $('timesContent').innerHTML='<div class="period86-nav"><button onclick="movePeriod86(-1)" '+(previous?'':'disabled')+' aria-label="Vorheriger Zeitraum">‹</button><div><b>'+esc(title)+'</b><small>'+esc(subtitle)+'</small></div><button onclick="movePeriod86(1)" '+(next?'':'disabled')+' aria-label="Nächster Zeitraum">›</button></div>'+(v==='week'&&uiState.weekMonth?'<div class="period86-links"><button onclick="choosePeriod86(\'month\',\''+uiState.weekMonth+'-01\')">‹ Zum Monat</button><button onclick="choosePeriod86(\'week\',\''+r.calendarStart+'\')">Ganze Woche</button></div>':'')+'<section class="period86-card"><div class="period86-chart"><small>'+({week:'Tägliche',month:'Wöchentliche',year:'Monatliche'})[v]+' Zeitdifferenz (h)</small>'+chart+'<p aria-live="polite">'+details+'</p></div><div class="period86-saldo"><span>'+({week:'Wochensaldo',month:'Monatssaldo',year:'Jahressaldo'})[v]+'</span><strong class="'+(delta<0?'red':'green')+'">'+formatDuration(delta)+'</strong></div><div class="period86-metrics">'+[['Netto',r.workedMinutes],['Soll',r.targetMinutes],['Pause (man.)',r.pauseMinutes]].map(([l,n])=>'<div><small>'+l+'</small><b>'+periodValue86(n)+'</b></div>').join('')+'</div><div class="period86-balance"><span>Zeitkonto zum '+fmt(r.cutoff)+'</span><b>'+formatDuration(r.closingBalance)+'</b></div><details class="period86-more"><summary>Weitere Kennzahlen</summary><dl>'+[['Anfangssaldo',formatDuration(r.openingBalance)],['Urlaub genommen',formatDayCount(r.vacationTaken)],['Urlaub geplant',formatDayCount(r.vacationPlanned)],['Krankheit',formatDayCount(r.sickDays)],['Zeitausgleich',formatDayCount(r.timeOffDays)],['Fehlende Tage',String(r.missingDays)],['Unvollständige Tage',String(r.incompleteDays)]].map(([l,n])=>'<div><dt>'+l+'</dt><dd>'+n+'</dd></div>').join('')+'</dl></details></section><h3 class="period86-heading">'+heading+'</h3><section class="period86-list">'+rows+'</section>';
  $('timesContent').querySelectorAll('[data-period-pick]').forEach(el=>el.addEventListener('click',()=>{uiState.periodPick=Number(el.dataset.periodPick);renderPeriod86(v,dateKey(uiState.cursorDate))}));
@@ -699,8 +700,7 @@ function weekHasWeekendData(start){for(let i=5;i<7;i++){const d=new Date(start);
 
 function changeWeek(n){const currentStart=weekStart(todayKey()),base=weekStart(dateKey(uiState.cursorDate));if(n>0&&base>=currentStart)return;base.setDate(base.getDate()+n*7);if(base>currentStart)base=currentStart;if(dateKey(base)<dateKey(weekStart(TRACKING_START_DATE)))return;uiState.cursorDate=base;renderWeekView(dateKey(base))}
 function monthSummary(y,m){
-const key=`${y}-${pad(m+1)}`,calendarStart=`${key}-01`,calendarEnd=dateKey(new Date(y,m+1,0,12)),today=todayKey(),cutoff=endMin(calendarEnd,today),start=calendarStart<TRACKING_START_DATE?TRACKING_START_DATE:calendarStart,sum=emptyMetric();
-if(cutoff>=start)for(const k of dateRange(start,cutoff))addMetric(sum,metricForDay(dayObject(k),todayKey()));
+const key=`${y}-${pad(m+1)}`,calendarStart=`${key}-01`,calendarEnd=dateKey(new Date(y,m+1,0,12)),today=todayKey(),cutoff=endMin(calendarEnd,today),start=calendarStart<TRACKING_START_DATE?TRACKING_START_DATE:calendarStart,sum=aggregateLedgerRange86(start,cutoff);
 sum.days=cutoff>=start?calendarRecords(start,cutoff):[];sum.opening=balanceBefore(calendarStart);sum.closing=sum.opening+sum.diff;sum.cutoff=cutoff;sum.calendarEnd=calendarEnd;return sum;
 }
 function endMin(a,b){return a<b?a:b}
@@ -726,7 +726,7 @@ function displayDayStatus86(d,c=calculateDay(d)){
  if(d.date>todayKey())return abs?'Geplant: '+abs:'Zukünftig';
  if(review?.reviewed)return 'Geprüft · '+(abs||review.status);
  if(c.missing)return (abs?abs+' · ':'')+'Buchung fehlt';
- if(c.incomplete)return (abs?abs+' · ':'')+(d.date===todayKey()&&entries.at(-1)?.type==='in'?'Laufend / vorläufig':'Buchung prüfen');
+ if(c.incomplete)return (abs?abs+' · ':'')+(d.date===todayKey()&&entries.at(-1)?.type==='in'?'Laufend / vorläufig':'Buchung prüfen · vorläufig');
  if(d.date===todayKey()&&!c.counted)return (abs?abs+' · ':'')+'Noch nicht verrechnet';
  if(abs)return entries.length?abs+' + Arbeitszeit':abs;
  return !entries.length&&scheduledTargetMinutes(d.date)===0?'Arbeitsfrei':dayStatus(d);
@@ -734,7 +734,7 @@ function displayDayStatus86(d,c=calculateDay(d)){
 function dayResult(k){
 const day=dayObject(k),calc=calculateDay(day),metric=metricForDay(day),code=dayAbsenceCode(day),entries=(day.entries||[]).map((entry,index)=>({index,type:entry.type,actual:entry.actual||'',logged:entry.logged||'',source:entrySource(day,entry)}));
 const result={kind:'day',date:k,day,calc,metric,balance:balanceThrough(k),status:displayDayStatus86(day,calc),entries,absenceCode:code,absenceLabel:code?absenceLabel(code):'',absenceDuration:day.absence?absenceDuration(day):null,note:day.note||'',absenceNote:day.absenceNote||'',reviewLabel:workdayIssueForDate(k,{includeReviewed:true})?.reviewed?(day.workdayIssueReview?.label||''):''};
-result.issues=reportIssueForDayResult(result);result.bookedPause=validateEntries(day.entries||[]).plausible?derivedBookingPauseMinutes(day.entries||[]):0;result.provisionalNet=!calc.complete&&calc.plausible?Math.max(0,calc.gross-calc.enteredPause):null;return result;
+result.issues=reportIssueForDayResult(result);result.bookedPause=validateEntries(day.entries||[]).plausible?derivedBookingPauseMinutes(day.entries||[]):0;result.provisionalNet=calc.incomplete&&calc.plausible?Math.max(0,calc.gross-calc.enteredPause):null;return result;
 }
 function reportIssuesForRange(start,end){
 const cutoff=endMin(end,todayKey()),actualStart=start<TRACKING_START_DATE?TRACKING_START_DATE:start,issues=[];if(cutoff<actualStart)return issues;
@@ -752,10 +752,9 @@ function yearResult(y){
 const summary=yearSummary(y),vacation=vacationResultForYear(y),months=Array.from({length:12},(_,m)=>monthResult(y,m,vacation));
 return{...summary,kind:'year',year:y,start:`${y}-01-01`,end:`${y}-12-31`,cutoff:summary.cutoff,openingBalance:summary.opening,targetMinutes:summary.target,workedMinutes:summary.net,pauseMinutes:summary.pause,annualDelta:summary.diff,closingBalance:summary.closing,vacationEntitlement:vacation.ent.days,vacationCarryover:vacation.ent.carryover,vacationAvailable:vacation.total,vacationTaken:vacation.taken,vacationPlanned:vacation.planned,vacationUsed:vacation.used,vacationRemaining:vacation.totalRemaining,sickDays:summary.sick,timeOffDays:summary.timeOff||0,otherAbsenceDays:summary.other,incompleteDays:summary.incomplete,missingDays:summary.missing,months,issues:reportIssuesForRange(`${y}-01-01`,summary.cutoff),summary,vacation};
 }
-function rangeResult(from,to,cutoff=todayKey()){
- const start=from<TRACKING_START_DATE?TRACKING_START_DATE:from,end=endMin(to,cutoff),sum=emptyMetric();
+function rangeResult(from,to){
+ const cutoff=todayKey(),start=from<TRACKING_START_DATE?TRACKING_START_DATE:from,end=endMin(to,cutoff),sum=aggregateLedgerRange86(start,end);
  const days=end>=start?dateRange(start,end).map(dayResult):[];
- for(const dr of days)addMetric(sum,dr.metric);
  const openingBalance=balanceBefore(start),closingBalance=end>=start?balanceThrough(end):openingBalance;
  const plannedVacationDays=dateRange(start>cutoff?start:addDays(parseDateKey(cutoff),1),to).filter(k=>dayAbsenceCode(dayObject(k))==='vacation'&&scheduledTargetMinutes(k)>0).map(k=>({date:k,units:absenceFraction(dayObject(k)),quota:vacationQuotaLabel(vacationQuotaSourceForDay(dayObject(k),Number(k.slice(0,4))),Number(k.slice(0,4))),note:dayObject(k).absenceNote||''}));
  return{start,end:to,cutoff:end,days,openingBalance,closingBalance,targetMinutes:sum.target,workedMinutes:sum.net,pauseMinutes:sum.pause,periodDelta:sum.diff,vacationTaken:sum.vacation,vacationPlanned:plannedVacationDays.reduce((n,d)=>n+d.units,0),plannedVacationDays,sickDays:sum.sick,timeOffDays:sum.timeOff,otherAbsenceDays:sum.other,incompleteDays:sum.incomplete,missingDays:sum.missing,issues:days.flatMap(d=>d.issues)};
