@@ -467,3 +467,19 @@ body.today-fixed .app{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bot
 .period-picker-day87{border-top:1px solid var(--line);padding-top:12px}
 @media(max-width:350px){.period87-metrics b{font-size:14px}.period87-row-label b{font-size:12px}.period87-row{gap:4px;padding:5px 6px;font-size:12px}.period87-row-label{gap:4px}.period87-chart-head{font-size:9px}.times-head-actions87{gap:1px}#times .times-page-header h1{font-size:24px}}
 @media(min-height:780px) and (max-width:480px){#times[data-period="month"] .period87-list{gap:3px}#times[data-period="month"] .period87-row{min-height:44px}}
+
+/* V5.87 final compact sizing overrides */
+#times .times-page-header{padding:1px 0 4px!important;min-height:44px}
+#times .times-page-header h1{font-size:27px!important}
+#times[data-period="history"] .times-page-header h1{font-size:24px!important}
+#times[data-period="week"] #timesOpenWorkdays,#times[data-period="month"] #timesOpenWorkdays,#times[data-period="year"] #timesOpenWorkdays,
+#times[data-period="week"] #backupReminder578,#times[data-period="month"] #backupReminder578,#times[data-period="year"] #backupReminder578{display:none!important}
+#times .period87-list{gap:3px}
+#times .period87-more summary{min-height:30px;padding:7px 0}
+#times .period87-chart{margin-bottom:4px;padding-top:5px}
+#times .period87-metrics{margin-bottom:4px}
+#times .period87-heading{margin-top:4px}
+#times .period87-nav{margin-bottom:3px}
+#times[data-period="month"] .period87-chart svg{max-height:91px}
+body.times-shadowless:has(#times[data-period="month"].active) .app{padding-top:calc(env(safe-area-inset-top) + 3px);padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 13px)}
+@media(max-width:350px){#times .times-page-header h1{font-size:24px!important}.period87-row-label small{font-size:10px}}
