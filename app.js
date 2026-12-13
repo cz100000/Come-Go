@@ -514,7 +514,8 @@ function bookingToneSource(type,profile=state.settings.bookingToneProfile){
 function setBookingSoundStatus(message){uiState.bookingSoundStatus=message;const status=$('soundTestStatus');if(status)status.textContent=message}
 function stopBookingSound(){const current=uiState.bookingAudio;if(current)current.finish('cancelled')}
 function renderBookingSoundControls(){
- const enabled=$('soundDraftEnabled')?$('soundDraftEnabled').checked:state.settings.bookingSoundEnabled===true;
+ if(uiState.settingsCardView!=='sound'||!$('settingsModal')?.classList.contains('open')||!$('soundDraftEnabled'))return;
+ const enabled=$('soundDraftEnabled').checked;
  for(const id of ['soundTestIn','soundTestOut']){const el=$(id);if(el)el.disabled=!enabled}
  if(!enabled){stopBookingSound();setBookingSoundStatus('Buchungston zum Testen einschalten.')}
  else if(!uiState.bookingSoundStatus||uiState.bookingSoundStatus==='Buchungston zum Testen einschalten.')setBookingSoundStatus('Kommen oder Gehen zum Testen antippen.');
