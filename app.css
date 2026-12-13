@@ -483,3 +483,17 @@ body.today-fixed .app{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bot
 #times[data-period="month"] .period87-chart svg{max-height:91px}
 body.times-shadowless:has(#times[data-period="month"].active) .app{padding-top:calc(env(safe-area-inset-top) + 3px);padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 13px)}
 @media(max-width:350px){#times .times-page-header h1{font-size:24px!important}.period87-row-label small{font-size:10px}}
+
+/* V5.87 – six month rows above bottom navigation, 44px touch targets */
+#times[data-period="month"] .times-page-header{padding:0!important;align-items:center!important}
+#times[data-period="month"] .segmented{margin-bottom:2px!important;padding:2px!important}
+#times[data-period="month"] .period87-nav{margin-bottom:1px}
+#times[data-period="month"] .period87-chart{padding:4px 8px 3px;margin-bottom:3px}
+#times[data-period="month"] .period87-chart svg{max-height:76px}
+#times[data-period="month"] .period87-saldo{min-height:27px}
+#times[data-period="month"] .period87-metrics{gap:3px;margin-bottom:3px}
+#times[data-period="month"] .period87-metrics>div{min-height:39px;padding:3px 8px}
+#times[data-period="month"] .period87-more{margin-bottom:3px}
+#times[data-period="month"] .period87-more summary{min-height:28px;padding:6px 0}
+#times[data-period="month"] .period87-heading{margin:3px 1px 3px}
+#times[data-period="month"] .period87-list{gap:2px}
