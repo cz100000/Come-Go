@@ -4,7 +4,7 @@ const STORAGE_BACKUP_KEYS=[1,2,3].map(n=>`${STORAGE_KEY}-backup-${n}`);
 const STORAGE_CORRUPT_KEY=STORAGE_KEY+'-corrupt';
 const BACKUP_FORMAT='arbeitszeit-pwa-backup';
 const TRACKING_START_DATE='2022-11-01';
-const APP_VERSION='5.77';
+const APP_VERSION='5.78';
 const BASE_TARGET_MINUTES=468;
 const CURRENT_SCHEMA=14;
 const IMPORT_DATA_VERSION=5;
@@ -360,13 +360,13 @@ document.body.classList.toggle('today-fixed',id==='today');
 document.body.classList.toggle('times-shadowless',id==='times');
 document.querySelectorAll('.screen').forEach(screen=>screen.classList.toggle('active',screen.id===id));
 document.querySelectorAll('.tabbar button').forEach(button=>button.classList.toggle('active',button.dataset.screen===id));
-if(id==='today')renderToday();
+if(id==='today'){uiState.widgetStatusKey=null;renderToday()}
 if(id==='times'){
 uiState.currentView='week';uiState.monthDrill=null;uiState.cursorDate=parseDateKey(todayKey());
 document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view==='week'));
 renderTimes();
 }
-if(id==='reports')renderReports();
+if(id==='reports'){renderReports();renderBackupReminder()}
 if(id==='settings')renderSettings();
 updateDayQuickButton();
 document.querySelector('.app').scrollTo(0,0);window.scrollTo(0,0);
@@ -412,8 +412,9 @@ const last=entries.at(-1);if(last?.type==='in'&&isClock(last.logged||last.actual
 return Math.max(0,gross);
 }
 function countdownSnapshot(d,now=new Date()){
-const entries=d?.entries||[],target=targetMinutesForDate(d?.date||todayKey(),d),requiredWork=target,gross=liveGrossMinutes(d,now),manualPause=Math.max(0,Number(d?.pauseMinutes)||0),bookingPause=derivedBookingPauseMinutes(entries),totalPause=bookingPause+manualPause,workedNet=Math.max(0,gross-manualPause),breakBasis=Math.max(requiredWork,workedNet),requiredBreak=minimumBreakMinutes(breakBasis),pauseRemaining=Math.max(0,requiredBreak-totalPause),remainingWork=Math.max(0,requiredWork-workedNet),achieved=requiredWork>0&&remainingWork===0&&pauseRemaining===0,active=entries.at(-1)?.type==='in';
-return{target,requiredWork,gross,workedNet,manualPause,bookingPause,totalPause,requiredBreak,pauseRemaining,remainingWork,achieved,active,hasEntries:entries.length>0,progress:requiredWork?Math.min(1,workedNet/requiredWork):0,overtime:Math.max(0,workedNet-requiredWork),now};
+ const v=todayWidgetFacts(d,now),requiredWork=v.target,workedNet=v.net;
+ const remainingWork=Math.max(0,requiredWork-workedNet),achieved=requiredWork>0&&v.valid&&v.hasEntries&&remainingWork===0&&!hasFullAbsence(d);
+ return{target:requiredWork,requiredWork,gross:v.workGross,workedNet,manualPause:v.manual,bookingPause:v.booking,totalPause:v.pause,requiredBreak:0,pauseRemaining:0,remainingWork,achieved,active:v.active,hasEntries:v.hasEntries,progress:requiredWork?Math.min(1,workedNet/requiredWork):0,overtime:Math.max(0,workedNet-requiredWork),now};
 }
 function stopConfetti(){
 clearTimeout(uiState.confettiTimer);uiState.confettiTimer=null;
@@ -446,40 +447,15 @@ if(!state.settings.countdownEnabled||!snapshot?.achieved||state.settings.countdo
 state.settings.countdownCelebratedDate=todayKey();saveState();triggerGoalConfetti();
 }
 function updateCountdown({allowCelebrate=true}={}){
-const card=$('workCountdown');if(!card)return;
-if(!state.settings.countdownEnabled){card.hidden=true;stopConfetti();return}
-const d=dayObject(todayKey()),target=targetMinutesForDate(todayKey(),d);
-if(target<=0||hasFullAbsence(d)){card.hidden=true;return}
-const snap=countdownSnapshot(d),headline=$('countdownHeadline'),end=$('countdownEnd'),pause=$('countdownPause'),ring=$('countdownRing');
-if(!snap.achieved&&$('confettiLayer')?.classList.contains('active'))stopConfetti();
-card.hidden=false;card.classList.toggle('goal',snap.achieved);card.classList.toggle('pause-open',snap.remainingWork===0&&snap.pauseRemaining>0);
-ring.style.setProperty('--progress',String(snap.progress));
-if(snap.achieved){
-headline.textContent='Tagesziel erreicht!';
-end.textContent=snap.overtime>0?`Aktuelles Zeitguthaben ${formatDuration(snap.overtime)} Std.`:'Die notwendige Arbeitszeit und Pause sind erfüllt.';
-}else if(snap.remainingWork===0&&snap.pauseRemaining>0){
-headline.textContent='Arbeitszeit erreicht';
-end.textContent=`Noch ${snap.pauseRemaining} Min. Mindestpause offen`;
-}else if(!snap.hasEntries){
-headline.textContent='Countdown startet nach dem Kommen';
-end.textContent=`Heutiges Arbeitsziel: ${formatDuration(snap.requiredWork,{signed:false})} Std.`;
-}else{
-headline.textContent=`Noch ${formatDuration(snap.remainingWork,{signed:false})} Std. arbeiten`;
-const projected=new Date(snap.now.getTime()+(snap.remainingWork+snap.pauseRemaining)*60000),time=new Intl.DateTimeFormat('de-DE',{hour:'2-digit',minute:'2-digit'}).format(projected);
-end.textContent=snap.active?`Ende voraussichtlich ${time} Uhr`:`Bei sofortigem Weiterarbeiten: ${time} Uhr`;
-}
-if(snap.requiredBreak===0)pause.textContent='Keine Mindestpause erforderlich.';
-else if(snap.totalPause>=snap.requiredBreak)pause.textContent=`Pause: ${snap.totalPause} Min. erfasst · Mindestpause erfüllt`;
-else pause.textContent=`Pause: ${snap.totalPause} von ${snap.requiredBreak} Min. erfüllt`;
-if(allowCelebrate)maybeCelebrateCountdown(snap);
+  renderTodayWidget(allowCelebrate);
 }
 function updateClock(){
  if(lastIssueIndicatorDate!==todayKey())renderWorkdayIssueIndicators();
 const dateEl=$('todayDateShort');if(dateEl)dateEl.textContent=new Intl.DateTimeFormat('de-DE',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}).format(new Date());
-if(document.body.classList.contains('today-fixed')){updateTodayPunchState();updateCountdown()}
+if(document.body.classList.contains('today-fixed')){updateTodayPunchState();updateCountdown();updateLiveDaySaldo()}
 }
 
-function liveTodayBalanceMinutes(d,now=new Date()){const target=targetMinutesForDate(d?.date||todayKey(),d),worked=Math.max(0,liveGrossMinutes(d,now)-(Number(d?.pauseMinutes)||0));return worked-target}
+function liveTodayBalanceMinutes(d,now=new Date()){return todayWidgetFacts(d,now).diff}
 function derivedBookingPauseMinutes(entries,field='logged'){
 entries=entries||[];if(entries.length<3)return 0;
 const timeline=normalizedEntryTimeline(entries,field);if(!timeline)return 0;
@@ -492,17 +468,17 @@ return total;
 }
 function renderTodayCapture(d){
 const entries=d.entries||[],count=entries.length;$('todayBookingCount').textContent=`${count} ${count===1?'Eintrag':'Einträge'}`;
-const rows=entries.map(entry=>{
+const rows=entries.map((entry,index)=>{
 const label=entry.type==='out'?'Gehen':'Kommen';
 const documented=entry.logged||roundLogged(entry.actual,entry.type),actual=entry.actual||documented,showActual=actual&&documented&&actual!==documented;
-return `<button type="button" class="today-timeline-row ${entry.type}" onclick="openTodayInTimes()" aria-label="${esc(label)} um ${esc(documented)} unter Zeiten öffnen"><span class="today-timeline-line" aria-hidden="true"><i></i></span><span class="today-timeline-time">${esc(documented)}</span><span class="today-timeline-copy"><b>${esc(label)}</b>${showActual?`<small>Tatsächlich ${esc(actual)}</small>`:''}</span><span class="today-timeline-chev" aria-hidden="true">›</span></button>`;
+return `<button type="button" class="today-timeline-row ${entry.type}" onclick="openSingleEntryEditor('${todayKey()}',${index})" aria-label="${esc(label)} um ${esc(documented)} bearbeiten"><span class="today-timeline-line" aria-hidden="true"><i></i></span><span class="today-timeline-time">${esc(documented)}</span><span class="today-timeline-copy"><b>${esc(label)}</b>${showActual?`<small>Tatsächlich ${esc(actual)}</small>`:''}</span><span class="today-timeline-chev" aria-hidden="true">›</span></button>`;
 }).join('');
 const empty=!entries.length?`<button type="button" class="today-timeline-empty" onclick="openTodayInTimes()"><span><b>Noch keine Buchungen</b><small>${esc(hasFullAbsence(d)?'Für die heutige Abwesenheit sind keine Arbeitszeitbuchungen erforderlich.':'Starte den Tag mit „Kommen“.')}</small></span><span aria-hidden="true">›</span></button>`:'';
 const balance=liveTodayBalanceMinutes(d),balanceClass=balance>0?'positive':balance<0?'negative':'neutral';
 const manualPause=Math.max(0,Number(d.pauseMinutes)||0),bookingPause=derivedBookingPauseMinutes(entries),totalPause=bookingPause+manualPause;
 const manualHint=manualPause>0?`<small class="today-pause-manual">${bookingPause>0?`davon ${manualPause} Min. manuell`:'manuell'}</small>`:'';
-const pauseRow=totalPause>0?`<div class="today-balance-row today-pause-row" aria-live="polite"><span>Pause</span><b>${manualHint}<span class="today-pause-total">${totalPause} Min.</span></b></div>`:'';
-const saldo=`<div class="today-balance-row ${balanceClass}" aria-live="polite"><span>Tagessaldo</span><b>${formatDuration(balance)} Std.</b></div>`;
+const pauseRow=(entries.length||totalPause>0)?`<button type="button" class="today-balance-row today-pause-row today-pause-edit" onclick="openTodayQuickCard()" aria-label="Manuelle Pause bearbeiten"><span>Pause</span><b>${manualHint}<span class="today-pause-total">${totalPause} Min.</span><span aria-hidden="true">›</span></b></button>`:'';
+const saldo=`<div id="todayLiveSaldo" class="today-balance-row ${balanceClass}"><span>Tagessaldo</span><b>${formatDuration(balance)} Std.</b></div>`;
 $('todayCaptureList').innerHTML=`<div class="today-timeline">${empty||rows}</div>${pauseRow}${saldo}`;
 }
 function openTodayInTimes(){openDayEditor(todayKey())}
@@ -530,13 +506,17 @@ beep(680,0,.075,'triangle',.12);beep(500,.065,.08,'sine',.12);
 }catch(e){console.warn('Buchungston konnte nicht wiedergegeben werden.',e)}
 }
 function performPunch(type){
-const k=todayKey(),d=dayObject(k,true),availability=punchAvailability(d,type,hm());
-if(type!==availability.expected||!availability.allowed){renderToday();showToast(availability.availableAt&&availability.availableAt!=='morgen'?`${type==='in'?'Kommen':'Gehen'} möglich ab ${availability.availableAt}`:'Nächste Buchung erst morgen möglich');return}
-const actual=hm(),logged=availability.loggedText;
-d.entries.push({type,actual,logged,source:'capture',createdAt:new Date().toISOString()});d.capturedAfterImport=true;d.modifiedAt=new Date().toISOString();d.archived=false;state.days[k]=d;touchDay(k);renderToday();
-try{navigator.vibrate?.(28)}catch(e){}
-playBookingSound(type);
-showToast(`${type==='in'?'Kommen':'Gehen'} gebucht · ${logged}`);
+ const k=todayKey(),before=state.days[k]?clone(state.days[k]):null,d=clone(dayObject(k)),availability=punchAvailability(d,type,hm());
+ if(hasFullAbsence(d)||type!==availability.expected||!availability.allowed){renderToday();showToast('Buchung derzeit nicht möglich');return}
+ const actual=hm(),logged=availability.loggedText,stamp=new Date().toISOString();
+ d.entries.push({type,actual,logged,source:'capture',createdAt:stamp});d.capturedAfterImport=true;d.modifiedAt=stamp;d.archived=false;
+ if(!commitUxDay(k,d))return;
+ const post=JSON.stringify(state.days[k]);renderToday();
+ try{navigator.vibrate?.(28)}catch(e){}playBookingSound(type);
+ showUndoToast(`${type==='in'?'Kommen':'Gehen'} gebucht · ${logged}`,()=>{
+   if(JSON.stringify(state.days[k])!==post){showToast('Der Tag wurde inzwischen verändert. Bitte Buchung bearbeiten.');return}
+   if(commitUxDay(k,before)){refreshAllDerivedViews();showToast('Buchung rückgängig gemacht')}
+ });
 }
 function bindPunchButton(button){
 let pointer=null,cancelled=false;
@@ -735,7 +715,7 @@ function modalFocusable(modal){return[...modal.querySelectorAll('button:not([dis
 function trapModalFocus(event){if(event.key!=='Tab')return;const modal=topOpenModal();if(!modal)return;const items=modalFocusable(modal);if(!items.length){event.preventDefault();modal.focus();return}const first=items[0],last=items.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}else if(!modal.contains(document.activeElement)){event.preventDefault();first.focus()}}
 function renderReports(){
 const t=todayKey(),bal=balanceThrough(t);$('reportBalance').textContent=formatDuration(bal);$('reportBalance').className=bal<0?'red':'green';$('reportDay').max=t;$('reportDay').value=t;$('reportMonth').max=t.slice(0,7);$('reportMonth').value=t.slice(0,7);
-const years=[];for(let y=new Date().getFullYear();y>=earliestYear();y--)years.push(`<option value="${y}">${y}</option>`);$('reportYear').innerHTML=years.join('');$('chartYear').innerHTML=years.join('');if(!$('chartYear').value)$('chartYear').value=String(new Date().getFullYear());renderOvertimeChart();renderVacationOverview();
+const years=[];for(let y=new Date().getFullYear();y>=earliestYear();y--)years.push(`<option value="${y}">${y}</option>`);$('reportYear').innerHTML=years.join('');$('chartYear').innerHTML=years.join('');if(!$('chartYear').value)$('chartYear').value=String(new Date().getFullYear());renderOvertimeChart();renderVacationOverview();renderBackupReminder();
 }
 function setChartMode(mode){uiState.chartMode=mode;uiState.chartSelection=null;try{sessionStorage.setItem('arbeitszeit-chart-mode',mode)}catch(_e){}renderOvertimeChart()}
 function chartSelect(kind,key){uiState.chartSelection={kind,key};renderOvertimeChart()}
@@ -831,9 +811,9 @@ if(badge){badge.hidden=!count;badge.textContent=count>99?'99+':String(count);bad
 if(row){row.hidden=!count;if(count)$('timesOpenWorkdaysTitle').textContent=`${count} ${count===1?'offener Arbeitstag':'offene Arbeitstage'}`}
 }
 function openWorkdayIssues(){
-const issues=workdayIssues(),missing=issues.filter(issue=>issue.kind==='missing').length,incomplete=issues.length-missing;$('workdayIssuesSummary').textContent=issues.length?`${issues.length} ${issues.length===1?'offener Arbeitstag':'offene Arbeitstage'} · ${missing} ohne Buchung · ${incomplete} unvollständig`:'Keine offenen Arbeitstage';$('workdayIssuesList').innerHTML=issues.map(issue=>`<article><div><b>${formatContextDate(issue.date)}</b><span>${esc(issue.status)}</span></div><div><button type="button" class="issue-primary-button" onclick="openIssueDay('${issue.date}')">Tag öffnen</button><button type="button" onclick="openIssueAbsence('${issue.date}')">Abwesenheit</button><button type="button" class="issue-reviewed-button" onclick="confirmWorkdayIssue('${issue.date}')">Als geprüft bestätigen</button></div></article>`).join('')||'<div class="empty">Keine offenen Arbeitstage.</div>';openModal('workdayIssuesModal')
+const issues=workdayIssues(),missing=issues.filter(issue=>issue.kind==='missing').length,incomplete=issues.length-missing;$('workdayIssuesSummary').textContent=issues.length?`${issues.length} ${issues.length===1?'offener Arbeitstag':'offene Arbeitstage'} · ${missing} ohne Buchung · ${incomplete} unvollständig`:'Keine offenen Arbeitstage';$('workdayIssuesList').innerHTML=issues.map(issue=>`<article><div><b>${formatContextDate(issue.date)}</b><span>${esc(issue.status)}</span></div><div><button type="button" class="issue-primary-button" onclick="openIssueDay('${issue.date}')">Buchung ergänzen</button><button type="button" onclick="openIssueAbsence('${issue.date}')">Abwesenheit</button><button type="button" class="issue-reviewed-button" onclick="confirmWorkdayIssue('${issue.date}')">Als geprüft bestätigen</button></div></article>`).join('')||'<div class="empty">Keine offenen Arbeitstage.</div>';openModal('workdayIssuesModal')
 }
-function openIssueDay(date){closeModal('workdayIssuesModal');openFullDayForDate(date)}
+function openIssueDay(date){closeModal('workdayIssuesModal');openMissingBooking(date)}
 function openIssueAbsence(date){closeModal('workdayIssuesModal');openAbsenceTypePicker(date)}
 function setAbsenceType(code){$('absenceType').value=code||'vacation'}
 function prepareAbsenceEndDate({force=false}={}){
@@ -947,7 +927,7 @@ function confirmBackupSuccess(){
  const previous=state.settings.lastExternalBackupAt,notice=storageNotice;
  state.settings.lastExternalBackupAt=new Date().toISOString();
  if(!saveState({force:true})){state.settings.lastExternalBackupAt=previous;storageNotice=notice||storageNotice;return}
- storageNotice='';renderSettings();closeModal('backupSuccessModal');showToast('JSON-Sicherung bestätigt');
+ storageNotice='';renderSettings();renderBackupReminder();closeModal('backupSuccessModal');showToast('JSON-Sicherung bestätigt');
 }
 function formatExternalBackup(value){if(!value)return'Noch nicht bestätigt';const date=new Date(value);if(Number.isNaN(date.getTime()))return'Noch nicht bestätigt';return new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(date)}
 function pdfWinAnsiByte(ch){
@@ -993,7 +973,7 @@ function closePrintPreview(){$('printPreview').classList.remove('open');$('print
 
 function init(){
 document.title=`Arbeitszeit PWA · Version ${APP_VERSION}`;
-ensureHolidayYears();saveState();setTimeout(()=>{const reportConsistency=runReportConsistencyTests();try{window.__ARBEITSZEIT_REPORT_TESTS__=reportConsistency}catch(_e){}if(!reportConsistency.ok)console.error('V5.77 Report-Konsistenzprüfung fehlgeschlagen',reportConsistency.failures)},0);
+ensureHolidayYears();saveState();setTimeout(()=>{const reportConsistency=runReportConsistencyTests();try{window.__ARBEITSZEIT_REPORT_TESTS__=reportConsistency}catch(_e){}if(!reportConsistency.ok)console.error('V5.78 Report-Konsistenzprüfung fehlgeschlagen',reportConsistency.failures)},0);
 document.querySelectorAll('.tabbar button').forEach(b=>b.addEventListener('click',()=>showScreen(b.dataset.screen)));
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setTimesView(b.dataset.view)));
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>requestCloseModal(button.dataset.close)));
@@ -1014,7 +994,7 @@ $('chartMonthMode').addEventListener('click',()=>setChartMode('month'));$('chart
 $('closeMobileReport').addEventListener('click',closeMobileReport);$('mobileReportPrev').addEventListener('click',()=>shiftMobileReport(-1));$('mobileReportNext').addEventListener('click',()=>shiftMobileReport(1));$('mobileReportPrint').addEventListener('click',printMobileReport);$('mobileReportShare').addEventListener('click',shareMobileReportPdf);$('closePrintPreview').addEventListener('click',closePrintPreview);$('printReportBtn').addEventListener('click',printCurrentReport);$('printBrowserBtn').addEventListener('click',()=>window.print());
 $('shareBackupBtn').addEventListener('click',sharePackage);$('fallbackJsonBtn').addEventListener('click',()=>downloadFallbackFile('json'));$('fallbackExcelBtn').addEventListener('click',()=>downloadFallbackFile('excel'));$('fallbackJsonDownload')?.addEventListener('click',()=>downloadFallbackFile('json',false));$('fallbackExcelDownload')?.addEventListener('click',()=>downloadFallbackFile('excel',false));$('backupSuccessNo').addEventListener('click',cancelBackupSuccess);$('backupSuccessYes').addEventListener('click',confirmBackupSuccess);$('jsonRestoreBtn').addEventListener('click',()=>$('restoreFile').click());$('restoreFile').addEventListener('change',e=>restoreJSON(e.target.files[0]));
 ['employeeName','checkpointBalance','freeChristmasEve','freeNewYearsEve','countdownEnabled','bookingSoundEnabled','reportSignature'].forEach(id=>$(id).addEventListener('change',saveSettings));
-updateClock();setInterval(updateClock,1000);window.addEventListener('resize',()=>{if(document.body.classList.contains('today-fixed')){renderTodayCapture(dayObject(todayKey()));updateCountdown({allowCelebrate:false})}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateClock();renderWorkdayIssueIndicators();if(document.body.classList.contains('today-fixed'))updateCountdown()}});renderToday();
+updateClock();setInterval(updateClock,1000);window.addEventListener('resize',()=>{if(document.body.classList.contains('today-fixed')){renderTodayCapture(dayObject(todayKey()));updateCountdown({allowCelebrate:false})}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){uiState.widgetStatusKey=null;updateClock();renderWorkdayIssueIndicators();if(document.body.classList.contains('today-fixed'))updateCountdown()}});renderToday();
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
 
@@ -1437,7 +1417,7 @@ function handleDayCockpitMenu(action){
 function dayCockpitInlineEditor(index){
   const adding=index===-1,entries=uiState.dayCardDraft.entries||[],next=nextBookingActionMeta(entries),entry=adding?{type:next.type,actual:hm(),logged:roundLogged(hm(),next.type),source:'manual',edited:true}:clone(entries[index]);
   if(!entry)return'';
-  return `<div class="day-inline-editor" data-inline-editor="${index}"><div class="day-inline-grid"><div class="field day-inline-type-field"><label for="dayInlineType">Art</label><select id="dayInlineType" data-base="${entry.type}"><option value="in" ${entry.type==='in'?'selected':''}>Kommen</option><option value="out" ${entry.type==='out'?'selected':''}>Gehen</option></select></div><div class="field day-inline-time-field"><label for="dayInlineActual">Tatsächlich</label><div class="native-input-shell day-inline-time-shell"><input id="dayInlineActual" type="time" value="${esc(entry.actual||'')}"></div></div><div class="field day-inline-time-field"><label for="dayInlineLogged">Dokumentiert</label><div class="native-input-shell day-inline-time-shell"><input id="dayInlineLogged" type="time" value="${esc(entry.logged||'')}"></div></div></div><div class="day-inline-error" id="dayInlineError" hidden></div><div class="day-inline-actions">${adding?'':'<button type="button" class="danger-link" id="dayInlineDelete">Buchung löschen</button>'}<div class="day-inline-action-buttons"><button type="button" id="dayInlineCancel">Abbrechen</button><button type="button" class="primary" id="dayInlineSave">Speichern</button></div></div></div>`;
+  return `<div class="day-inline-editor" data-inline-editor="${index}"><div class="day-inline-grid"><div class="field day-inline-type-field"><label for="dayInlineType">Art</label><select id="dayInlineType" data-base="${entry.type}"><option value="in" ${entry.type==='in'?'selected':''}>Kommen</option><option value="out" ${entry.type==='out'?'selected':''}>Gehen</option></select></div><div class="field day-inline-time-field"><label for="dayInlineActual">Tatsächlich</label><div class="native-input-shell day-inline-time-shell"><input id="dayInlineActual" type="time" value="${esc(entry.actual||'')}"></div></div><div class="field day-inline-time-field"><label for="dayInlineLogged">Dokumentiert</label><div class="native-input-shell day-inline-time-shell"><input id="dayInlineLogged" type="time" value="${esc(entry.logged||'')}"></div></div></div><div class="day-inline-error" id="dayInlineError" hidden></div><div class="day-inline-actions">${adding?'':'<button type="button" class="danger-link" id="dayInlineDelete">Buchung löschen</button>'}<div class="day-inline-action-buttons"><button type="button" id="dayInlineCancel">Abbrechen</button><button type="button" class="primary" id="dayInlineSave">Übernehmen</button></div></div></div>`;
 }
 function dayCockpitPanel(key,future){
   const panel=uiState.dayCockpit.panel,d=uiState.dayCardDraft;if(!panel)return'';
@@ -1519,6 +1499,7 @@ function renderDayCard(){
 }
 function openDayEditor(k=todayKey()){const key=isDateKey(k)&&k>=TRACKING_START_DATE?k:todayKey();uiState.dayCockpit={inlineIndex:null,panel:null};$('editDate').value=key;openModal('dayModal');loadDayEditorDate(key)}
 function saveDayCard(){
+  if(!flushDayEditorInput())return;
   const key=$('editDate').value;if(!uiState.dayCardDraft||!key)return;const candidate=cleanDayCardDraft(uiState.dayCardDraft),validation=validateDayEditorEntries(candidate.entries||[],key);
   if(key>todayKey()){const original=cleanDayCardDraft(uiState.dayCardOriginal||{}),workChanged=JSON.stringify({entries:candidate.entries||[],pause:Number(candidate.pauseMinutes)||0})!==JSON.stringify({entries:original.entries||[],pause:Number(original.pauseMinutes)||0});if(workChanged){showToast('Zukünftige Buchungen und Pausen sind gesperrt.');loadDayEditorDate(key);return}}
   if(!validation.valid){showToast('Buchungsfolge prüfen');uiState.dayCockpit.inlineIndex=Math.max(0,validation.errors.findIndex(x=>x.length));renderDayCard();return}
@@ -1574,7 +1555,7 @@ function vacationReportRows(year){return reportPresentation(buildVacationReportM
 function openMobileReport(type){uiState.mobileReportType=type;const now=new Date();if(type==='month'){const v=$('reportMonth').value||todayKey().slice(0,7);uiState.mobileReportYear=Number(v.slice(0,4));uiState.mobileReportMonth=Number(v.slice(5,7))-1}else uiState.mobileReportYear=Number($('reportYear').value)||now.getFullYear();$('mobileReport').classList.add('open');$('mobileReport').setAttribute('aria-hidden','false');document.body.classList.add('preview-open');renderMobileReport()}
 function shiftMobileReport(delta){if(uiState.mobileReportType==='month'){const d=new Date(uiState.mobileReportYear,uiState.mobileReportMonth+delta,1);if(d>new Date())return;uiState.mobileReportYear=d.getFullYear();uiState.mobileReportMonth=d.getMonth();$('reportMonth').value=`${uiState.mobileReportYear}-${pad(uiState.mobileReportMonth+1)}`}else{const y=uiState.mobileReportYear+delta;if(y>new Date().getFullYear()||y<earliestYear())return;uiState.mobileReportYear=y;$('reportYear').value=String(y)}renderMobileReport()}
 function openTodayQuickCard(){const d=dayObject(todayKey());$('todayQuickPause').value=String(Math.max(0,Number(d.pauseMinutes)||0));$('todayQuickComment').value=d.note||'';openModal('todayQuickModal')}
-function saveTodayQuickCard(){const pause=Math.max(0,Math.round(Number($('todayQuickPause').value)||0));if(pause>1440){showToast('Pause prüfen');return}const d=dayObject(todayKey());d.pauseMinutes=pause;d.note=$('todayQuickComment').value.trim();d.edited=true;d.modifiedAt=new Date().toISOString();saveState();closeModal('todayQuickModal');renderToday();showToast('Pause und Kommentar gespeichert')}
+function saveTodayQuickCard(){const pause=Number($('todayQuickPause').value);if(!Number.isInteger(pause)||pause<0||pause>1440){showToast('Pause prüfen');return}const k=todayKey(),d=clone(dayObject(k));const calc=calculateDay(d);if(calc.complete&&calc.plausible&&d.entries.length&&pause>calc.gross){showToast('Pause darf die Arbeitszeit nicht überschreiten');return}d.pauseMinutes=pause;d.note=$('todayQuickComment').value.trim();d.edited=true;d.modifiedAt=new Date().toISOString();if(!commitUxDay(k,d))return;closeModal('todayQuickModal');refreshAllDerivedViews();showToast('Pause und Kommentar gespeichert')}
 guardedModalIds.add('todayQuickModal');
 
 
@@ -1773,7 +1754,187 @@ function initApp(){
   renderVacationOverview();
   bindPrivateSeed();
 
-  if(storageNotice)setTimeout(()=>showToast(storageNotice),250);
+  bindUx578();if(storageNotice)setTimeout(()=>showToast(storageNotice),250);
 }
+
+/* V5.78 – local UI and derived, non-persistent minimum-break scenario. */
+function commitUxDay(k,candidate){
+ const original=state.days[k],settings=clone(state.settings);
+ if(candidate)state.days[k]=candidate;else delete state.days[k];
+ state.settings.lastEditedDay=k;state.settings.lastActivityAt=new Date().toISOString();
+ if(saveState())return true;
+ if(original)state.days[k]=original;else delete state.days[k];
+ state.settings=settings;calculationCache=null;calculationRevision++;return false;
+}
+function minimumPauseComparison(net,pause,diff){
+ const required=minimumBreakMinutes(net),extra=Math.min(Math.max(0,net),Math.max(0,required-pause));
+ return{net,pause,required,extra,shadowNet:net-extra,diff,shadowDiff:diff-extra};
+}
+function dayPauseComparison(k,cutoff=todayKey()){
+ const d=dayObject(k),c=calculateDay(d,cutoff);
+ const valid=!!c.complete&&!!c.plausible&&!c.incomplete&&!!d.entries?.length;
+ const r=minimumPauseComparison(c.net,valid?c.appliedPause+derivedBookingPauseMinutes(d.entries):0,c.diff);
+ return{...r,date:k,valid,excluded:!!c.incomplete||!!c.missing};
+}
+function pauseComparisonRange(from,to,cutoff=todayKey()){
+ const end=to<cutoff?to:cutoff,start=from>TRACKING_START_DATE?from:TRACKING_START_DATE;
+ const sum={net:0,shadowNet:0,diff:0,shadowDiff:0,extra:0,affected:0,excluded:0};
+ if(start>end)return sum;
+ for(const k of dateRange(start,end)){
+   const r=dayPauseComparison(k,cutoff);
+   for(const prop of ['net','shadowNet','diff','shadowDiff','extra'])sum[prop]+=r[prop];
+   if(r.extra>0)sum.affected++;if(r.excluded)sum.excluded++;
+ }
+ return sum;
+}
+function todayWidgetFacts(d,now=new Date()){
+ const k=d.date||todayKey(),entries=d.entries||[],active=entries.at(-1)?.type==='in',hasEntries=!!entries.length;
+ const target=targetMinutesForDate(k,d),manual=Math.max(0,Number(d.pauseMinutes)||0),booking=derivedBookingPauseMinutes(entries);
+ const c=calculateDay(d,k),plausible=validateEntries(entries).plausible;
+ let workGross=c.gross,net=c.net,diff=c.diff,valid=hasEntries&&c.complete&&c.plausible;
+ if(active&&plausible){
+   const roundedNow=new Date(now.getTime());roundedNow.setMinutes(Math.floor(now.getMinutes()/5)*5,0,0);
+   workGross=liveGrossMinutes(d,roundedNow);net=Math.max(0,workGross-manual);diff=net-target;
+   valid=manual<=workGross;
+ }
+ if(!hasEntries){workGross=0;net=0;diff=c.diff;valid=!c.missing&&!c.incomplete}
+ return{target,manual,booking,pause:manual+booking,workGross,gross:workGross+booking,net,diff,valid,active,hasEntries};
+}
+function widgetMode(d,v){
+ if(hasFullAbsence(d))return 'absence';
+ if(v.active)return 'active';
+ if(v.hasEntries)return 'closed';
+ if(v.target===0)return 'free';
+ return 'before';
+}
+function setTodayWidget(index){
+ uiState.widgetIndex=Math.max(0,Math.min(3,Number(index)||0));
+ renderTodayWidget(false);
+}
+function widgetValue(n,signed=true){return esc(formatDuration(n,{signed}))+' h'}
+function renderTodayWidget(allowCelebrate=true){
+ const card=$('workCountdown'),host=$('todayWidgetContent'),dots=$('todayWidgetDots');
+ if(!card||!host||!dots)return;
+ const d=dayObject(todayKey()),v=todayWidgetFacts(d),mode=widgetMode(d,v),snap=countdownSnapshot(d);
+ const key=todayKey()+'|'+mode+'|'+state.settings.countdownEnabled;
+ if(uiState.widgetStatusKey!==key){
+   uiState.widgetStatusKey=key;uiState.widgetIndex=mode==='free'||!state.settings.countdownEnabled?1:0;
+ }
+ const index=uiState.widgetIndex||0;card.hidden=false;card.classList.remove('pause-open');card.classList.toggle('goal',index===0&&snap.achieved);
+ const provisional=v.active?' · vorläufig':'';
+ const metric=(label,value)=>'<div class="widget-metric"><small>'+label+'</small><strong>'+value+'</strong></div>';
+ let content='';
+ if(index===0){
+   if(mode==='absence'){content='<div class="widget-copy"><small>Heute</small><strong>'+esc(d.absence||'Abwesenheit')+'</strong><span>Tagessoll '+widgetValue(v.target,false)+'</span></div>'}
+   else if(!state.settings.countdownEnabled){content='<div class="widget-copy"><small>Tagesziel</small><strong>'+widgetValue(v.target,false)+'</strong><span>Countdown deaktiviert</span></div>'}
+   else if(mode==='free'){content='<div class="widget-copy"><small>Heute</small><strong>Arbeitsfreier Tag</strong><span>Buchungen weiterhin möglich</span></div>'}
+   else if(snap.achieved){content='<div class="widget-copy"><small>Tagesziel erreicht</small><strong>'+widgetValue(snap.overtime)+'</strong><span>Zusätzliche Arbeitszeit heute'+provisional+'</span></div><div class="widget-ring reached" aria-label="Tagesziel erreicht">✓</div>'}
+   else if(mode==='before'){content='<div class="widget-copy"><small>Heutige Sollzeit</small><strong>'+widgetValue(v.target,false)+'</strong><span>Countdown startet mit Kommen</span></div><div class="widget-ring" style="--pct:0%">0%</div>'}
+   else if(!v.valid){content='<div class="widget-copy"><small>Tagesfortschritt</small><strong>Einträge prüfen</strong><span>Arbeitszeit noch nicht abschließend berechenbar</span></div>'}
+   else{
+     const now=snap.now,base=new Date(now.getTime());base.setSeconds(0,0);base.setMinutes(Math.ceil(base.getMinutes()/5)*5);
+     const projected=new Date(base.getTime()+snap.remainingWork*60000);
+     const end=projected.getDate()===now.getDate()?hm(projected)+' Uhr':'am Folgetag';
+     const pct=Math.min(100,Math.floor(snap.progress*100));
+     content='<div class="widget-copy"><small>'+(v.active?'Voraussichtlicher Feierabend':'Tagesstand')+'</small><strong>'+(v.active?end:widgetValue(v.net,false))+'</strong><span>Noch '+widgetValue(snap.remainingWork,false)+' Arbeitszeit</span></div><div class="widget-ring" style="--pct:'+pct+'%">'+pct+'%</div>';
+   }
+ }else if(index===1){
+   content='<div class="widget-wide"><small>Heutige Arbeitszeit'+provisional+'</small><div class="widget-metrics three">'+metric('Brutto',widgetValue(v.gross,false))+metric('Pause',widgetValue(v.pause,false))+metric('Netto',v.valid?widgetValue(v.net,false):'–')+'</div></div>';
+ }else if(index===2){
+   const r=minimumPauseComparison(v.net,v.pause,v.diff);
+   content='<div class="widget-wide"><small>Mindestpausenvergleich'+provisional+'</small><div class="widget-metrics">'+metric('Tatsächlich',v.valid?widgetValue(v.diff):'–')+metric('Hypothetisch',v.valid?widgetValue(r.shadowDiff):'–')+'</div><span class="widget-foot">Rechnerische Differenz: '+(v.valid?r.extra+' Min.':'–')+'</span></div>';
+ }else{
+   const before=balanceBefore(todayKey());
+   content='<div class="widget-wide"><small>Arbeitszeitkonto'+provisional+'</small><div class="widget-metrics">'+metric('Vor Tagesbeginn',widgetValue(before))+metric('Inklusive heute',v.valid?widgetValue(before+v.diff):'–')+'</div></div>';
+ }
+ if(host.dataset.content!==content){host.innerHTML=content;host.dataset.content=content}
+ if(dots.dataset.index!==String(index)){
+   dots.dataset.index=String(index);dots.querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===index));b.classList.toggle('active',i===index)});
+ }
+ if(allowCelebrate&&snap.achieved&&state.settings.countdownEnabled)maybeCelebrateCountdown(snap);
+}
+function updateLiveDaySaldo(){
+ const row=$('todayLiveSaldo');if(!row)return;
+ const v=todayWidgetFacts(dayObject(todayKey())),b=row.querySelector('b');
+ const txt=widgetValue(v.diff).replace(' h',' Std.');
+ if(b&&b.textContent!==txt)b.textContent=txt;
+ row.classList.toggle('positive',v.diff>0);row.classList.toggle('negative',v.diff<0);row.classList.toggle('neutral',v.diff===0);
+}
+function openMissingBooking(k){
+ const d=dayObject(k),entries=d.entries||[],validation=validateEntries(entries);
+ if(!isDateKey(k)||k>=todayKey()||hasFullAbsence(d)||!validation.plausible||(entries.length&&entries.at(-1).type!=='in')){openFullDayForDate(k);return}
+ uiState.missingBookingDate=k;uiState.missingBookingOriginal=JSON.stringify(d);
+ $('missingBookingContext').textContent=formatContextDate(k);
+ $('missingInField').hidden=!!entries.length;$('missingIn').value='';
+ $('missingOut').value='';$('missingBookingExisting').textContent=entries.length?'Letztes Kommen: '+(entries.at(-1).actual||entries.at(-1).logged):'Kommen und Gehen ergänzen';
+ $('missingBookingError').hidden=true;openModal('missingBookingModal');
+}
+function saveMissingBooking(){
+ const k=uiState.missingBookingDate,d=clone(dayObject(k)),error=$('missingBookingError');
+ const fail=msg=>{error.hidden=false;error.textContent=msg};
+ if(JSON.stringify(d)!==uiState.missingBookingOriginal)return fail('Dieser Tag wurde inzwischen verändert. Bitte erneut öffnen.');
+ const values=d.entries.length?[['out',$('missingOut').value]]:[['in',$('missingIn').value],['out',$('missingOut').value]];
+ if(values.some(([,v])=>!isClock(v)))return fail('Bitte alle fehlenden Uhrzeiten eintragen.');
+ const stamp=new Date().toISOString();for(const [type,actual] of values)d.entries.push({type,actual,logged:roundLogged(actual,type),source:'manual',edited:true,createdAt:stamp});
+ const validation=validateEntries(d.entries);
+ if(!validation.complete||!validation.plausible||!calculateDay(d).plausible)return fail('Uhrzeiten, Reihenfolge und Pause prüfen. Dokumentierte Buchungen benötigen mindestens 5 Minuten Abstand.');
+ d.edited=true;d.modifiedAt=stamp;if(!commitUxDay(k,d))return;
+ closeModal('missingBookingModal');refreshAllDerivedViews();showToast('Fehlende Buchung ergänzt');
+}
+function flushDayEditorInput(){
+ if(!uiState.dayCardDraft)return true;
+ const cockpit=uiState.dayCockpit;
+ if(!cockpit)return true;
+ const pending=cockpit.inlineIndex!==null||dayCockpitPendingDirty();
+ if(!pending)return true;
+ const button=$('dayInlineSave')||$('dayPauseApply')||$('dayCommentApply')||$('dayAbsenceApplyInline');
+ if(!button)return !dayCockpitPendingDirty();
+ button.click();
+ return uiState.dayCockpit.inlineIndex===null&&uiState.dayCockpit.panel===null;
+}
+function renderBackupReminder(){
+ const button=$('backupReminder578');if(!button)return;
+ const backup=Date.parse(state.settings.lastExternalBackupAt||''),now=Date.now();
+ let last=Date.parse(state.settings.lastActivityAt||'')||0;
+ for(const d of Object.values(state.days||{}))for(const t of [d.modifiedAt,d.absenceUpdatedAt,...(d.entries||[]).map(e=>e.createdAt)])last=Math.max(last,Date.parse(t||'')||0);
+ const changed=Number.isFinite(backup)?last>backup:last>0;
+ button.hidden=!(changed&&(!Number.isFinite(backup)||now-backup>=7*86400000));
+}
+function openPauseComparison(){
+ const period=$('shadowPeriod');period.value='all';$('shadowDate').value=todayKey();renderPauseComparison();openModal('shadowModal');
+}
+function renderPauseComparison(){
+ const period=$('shadowPeriod').value,k=$('shadowDate').value||todayKey(),safe=isDateKey(k)?(k>todayKey()?todayKey():k):todayKey();
+ let from=TRACKING_START_DATE,to=todayKey();
+ if(period==='day')from=to=safe;
+ if(period==='week'){from=dateKey(weekStart(safe));to=addDays(parseDateKey(from),6)}
+ if(period==='month'){from=safe.slice(0,7)+'-01';const d=parseDateKey(from);to=dateKey(new Date(d.getFullYear(),d.getMonth()+1,0,12))}
+ if(period==='year'){from=safe.slice(0,4)+'-01-01';to=safe.slice(0,4)+'-12-31'}
+ $('shadowDateField').hidden=period==='all';
+ const sum=pauseComparisonRange(from,to),signed=n=>widgetValue(n),unsigned=n=>widgetValue(n,false);
+ const row=(name,a,b)=>'<tr><th scope="row">'+name+'</th><td>'+a+'</td><td>'+b+'</td></tr>';
+ const all=period==='all',bal=balanceThrough(todayKey());
+ $('shadowResults').innerHTML='<div class="shadow-period-label">'+esc(formatContextDate(from<TRACKING_START_DATE?TRACKING_START_DATE:from))+' – '+esc(formatContextDate(to>todayKey()?todayKey():to))+'</div><table class="shadow-table"><thead><tr><th></th><th>Tatsächlich</th><th>Hypothetisch</th></tr></thead><tbody>'+row('Netto',unsigned(sum.net),unsigned(sum.shadowNet))+row('Saldo',signed(sum.diff),signed(sum.shadowDiff))+(all?row('Zeitkonto',signed(bal),signed(bal-sum.extra)):'')+'</tbody></table><div class="shadow-details"><span>Rechnerische Pausendifferenz <b>'+unsigned(sum.extra)+'</b></span><span>Betroffene Tage <b>'+sum.affected+'</b></span><span>Offene / unvollständige Tage <b>'+sum.excluded+'</b></span></div>';
+}
+function bindUx578(){
+ const card=$('workCountdown'),host=$('todayWidgetContent'),dots=$('todayWidgetDots');
+ if(card&&host&&dots){
+   dots.querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',()=>setTodayWidget(i)));
+   let start=null;
+   card.addEventListener('touchstart',e=>{if(e.touches.length===1)start={x:e.touches[0].clientX,y:e.touches[0].clientY};else start=null},{passive:true});
+   card.addEventListener('touchend',e=>{if(!start||!e.changedTouches.length)return;const x=e.changedTouches[0].clientX-start.x,y=e.changedTouches[0].clientY-start.y;start=null;if(Math.abs(x)>35&&Math.abs(x)>Math.abs(y)*1.3)setTodayWidget((uiState.widgetIndex||0)+(x<0?1:-1))},{passive:true});
+   card.addEventListener('touchcancel',()=>{start=null},{passive:true});
+   card.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();setTodayWidget((uiState.widgetIndex||0)+(e.key==='ArrowRight'?1:-1))}});
+ }
+ document.querySelectorAll('[data-quick-pause]').forEach(b=>b.addEventListener('click',()=>{$('todayQuickPause').value=b.dataset.quickPause;$('todayQuickPause').dispatchEvent(new Event('input',{bubbles:true}))}));
+ guardedModalIds.add('missingBookingModal');
+ $('saveMissingBooking')?.addEventListener('click',saveMissingBooking);
+ $('shadowOpen')?.addEventListener('click',openPauseComparison);
+ $('shadowPeriod')?.addEventListener('change',renderPauseComparison);
+ $('shadowDate')?.addEventListener('change',renderPauseComparison);
+ $('backupReminder578')?.addEventListener('click',()=>$('shareBackupBtn').click());
+ renderBackupReminder();renderTodayWidget(false);
+}
+
 document.addEventListener('DOMContentLoaded',initApp);
 
