@@ -161,3 +161,73 @@ body.today-fixed .app{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bot
 @media(prefers-reduced-motion:reduce){#today #todayWidgetContent{scroll-behavior:auto!important}}
 
 #today .widget-goal .widget-copy strong,#today .widget-positive{color:var(--green-dark)}
+
+/* V5.80 – shared header and navigation, Today dock refinement */
+@media screen {
+  :root{
+    --main-header-top:5px;
+    --main-header-bottom:12px;
+    --main-header-size:clamp(28px,8vw,38px);
+    --main-header-sub-size:14px;
+    --nav-h:58px;
+    --main-nav-top:12px;
+    --today-punch-growth:18px;
+    --today-section-divider:1px solid #dfe4eb;
+  }
+  /* The V5.79 Today header is the common reference. */
+  body.today-fixed .app,body:not(.today-fixed) .app{
+    padding-top:calc(env(safe-area-inset-top) + 5px)!important;
+  }
+  #today .page-header,#times .page-header,#reports .page-header,#settings .page-header{
+    flex:0 0 auto;
+    margin:0!important;
+    padding:var(--main-header-top) 2px var(--main-header-bottom)!important;
+    min-height:0!important;
+    align-items:flex-start;
+  }
+  #today .page-header h1,#times .page-header h1,#reports .page-header h1,#settings .page-header h1{
+    margin:0!important;
+    font-size:var(--main-header-size)!important;
+    font-weight:730!important;
+    line-height:1.05!important;
+    letter-spacing:-.035em!important;
+  }
+  #today .page-header .sub,#times .page-header .sub,#reports .page-header .sub,#settings .page-header .sub{
+    margin-top:5px!important;
+    font-size:var(--main-header-sub-size)!important;
+    font-weight:450!important;
+  }
+  /* Keep the complete iOS bottom safe area; only reclaim internal padding. */
+  .tabbar{
+    height:calc(var(--nav-h) + env(safe-area-inset-bottom))!important;
+    padding:var(--main-nav-top) 7px env(safe-area-inset-bottom)!important;
+    align-items:stretch;
+  }
+  .tabbar button{
+    min-height:44px;
+    padding:2px 1px;
+  }
+  .tabbar button .icon{flex-shrink:0}
+  /* The two lines use exactly the same design token and content width. */
+  #today .today-capture{
+    border-top:var(--today-section-divider)!important;
+    padding-bottom:6px!important;
+  }
+  #today .today-action-dock{
+    border-top:var(--today-section-divider);
+    padding-top:8px;
+  }
+  #today .today-action-dock .punch-btn{
+    height:calc(clamp(105px,17dvh,145px) + var(--today-punch-growth))!important;
+    max-height:calc(145px + var(--today-punch-growth))!important;
+  }
+}
+@media screen and (max-height:790px){
+  #today .today-action-dock .punch-btn{height:calc(115px + var(--today-punch-growth))!important}
+}
+@media screen and (max-height:700px){
+  :root{--main-header-top:0px;--main-header-bottom:5px;--main-header-size:26px;--today-punch-growth:8px}
+  #today .today-action-dock .punch-btn{height:calc(94px + var(--today-punch-growth))!important}
+  #today .today-action-dock{padding-top:5px}
+  #today .today-capture{padding-bottom:4px!important}
+}
