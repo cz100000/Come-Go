@@ -4,7 +4,7 @@ const STORAGE_BACKUP_KEYS=[1,2,3].map(n=>`${STORAGE_KEY}-backup-${n}`);
 const STORAGE_CORRUPT_KEY=STORAGE_KEY+'-corrupt';
 const BACKUP_FORMAT='arbeitszeit-pwa-backup';
 const TRACKING_START_DATE='2022-11-01';
-const APP_VERSION='5.89';
+const APP_VERSION='5.90';
 const BASE_TARGET_MINUTES=468;
 const CURRENT_SCHEMA=14;
 const IMPORT_DATA_VERSION=5;
@@ -595,7 +595,7 @@ function renderTimesContext(){
  if(date){date.min=TRACKING_START_DATE;date.max=todayKey();date.value=k<TRACKING_START_DATE?TRACKING_START_DATE:k>todayKey()?todayKey():k}
  const btn=$('timesContextReport');btn.hidden=true;const reportLabel=v==='week'?(uiState.weekMonth?'Wochenabschnitt als PDF':'Wochenbericht als PDF'):v==='day'?'Tagesbericht als PDF':v==='month'?'Monatsbericht als PDF':'Jahresbericht als PDF';btn.setAttribute('aria-label',reportLabel);btn.title=reportLabel;
  $('timesTitle87').textContent='Zeiten';$('accountOpen86').hidden=true;$('accountHero87').hidden=v!=='history';$('accountBack86').hidden=v!=='history';$('times').dataset.period=v;
- $('accountTotal87').textContent=formatDuration(balanceThrough(todayKey()))+' h';$('accountTotal87').className=balanceThrough(todayKey())<0?'red':'green';$('accountDate87').textContent='Stand '+formatDate(todayKey(),{day:'2-digit',month:'2-digit',year:'numeric'});if(v==='history'){renderAccountYears87();const r=overallResult88();const daily=targetMinutesFromSettings(todayKey(),state.settings);$('accountDays88').textContent=daily>0?'Rechnerisch '+(r.closingBalance/daily).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' Arbeitstage zu '+formatDuration(daily,{signed:false})+' h':'';$('overallMetrics88').innerHTML='<div><small>Nettoarbeitszeit</small><b>'+periodValue86(r.workedMinutes)+' h</b></div><div><small>Sollzeit</small><b>'+periodValue86(r.targetMinutes)+' h</b></div><div><small>Gesamtdifferenz</small><b>'+formatDuration(r.periodDelta)+' h</b></div>';$('overallExtra88').innerHTML=[['Manuelle Pause',periodValue86(r.pauseMinutes)+' h'],['Urlaub genommen',formatDayCount(r.vacationTaken)],['Krankheit',formatDayCount(r.sickDays)],['Zeitausgleich',formatDayCount(r.timeOffDays)],['Sonstige Abwesenheit',formatDayCount(r.otherAbsenceDays)],['Fehlende Tage',r.missingDays],['Unvollständige Tage',r.incompleteDays]].map(([l,n])=>'<div><dt>'+esc(l)+'</dt><dd>'+esc(n)+'</dd></div>').join('');}
+ $('accountTotal87').textContent=formatDuration(balanceThrough(todayKey()))+' h';$('accountTotal87').className=balanceThrough(todayKey())<0?'red':'green';$('accountDate87').textContent='Stand '+formatDate(todayKey(),{day:'2-digit',month:'2-digit',year:'numeric'});if(v==='history'){renderAccountYears87();const r=overallResult88();const daily=targetMinutesFromSettings(todayKey(),state.settings);$('accountDays88').textContent=daily>0?'Rechnerisch '+(r.closingBalance/daily).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' Arbeitstage':'';$('overallMetrics88').innerHTML='<div><small>Nettoarbeitszeit</small><b>'+periodValue86(r.workedMinutes)+' h</b></div><div><small>Sollzeit</small><b>'+periodValue86(r.targetMinutes)+' h</b></div><div><small>Gesamtdifferenz</small><b>'+formatDuration(r.periodDelta)+' h</b></div>';$('overallIssues90').innerHTML=issueReviewRows90(r.issues);$('overallExtra88').innerHTML=[['Manuelle Pause',periodValue86(r.pauseMinutes)+' h'],['Urlaub genommen',formatDayCount(r.vacationTaken)],['Krankheit',formatDayCount(r.sickDays)],['Zeitausgleich',formatDayCount(r.timeOffDays)],['Sonstige Abwesenheit',formatDayCount(r.otherAbsenceDays)],['Fehlende Tage',r.missingDays],['Unvollständige Tage',r.incompleteDays]].map(([l,n])=>'<div><dt>'+esc(l)+'</dt><dd>'+esc(n)+'</dd></div>').join('');}
  $('timesChartArea').hidden=v!=='history';$('accountBack86').hidden=v!=='history';$('timesPeriodBar86').hidden=false;document.querySelectorAll('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);b.setAttribute('aria-selected',String(b.dataset.view===v))});$('contextDayReport88').hidden=v!=='day';
  const bal=balanceThrough(todayKey());$('reportBalance').textContent=formatDuration(bal);$('reportBalance').className=bal<0?'red':'green';renderBackupReminder();syncPeriodAlerts87();
 }
@@ -671,6 +671,53 @@ function periodChart89(items){
  }).join('')+'</svg>';
 }
 
+/* V5.90 – explain and resolve report checks without altering time bookings. */
+function issueReviewTitle90(kind){
+ return ({'overnight-review':'Tageswechsel bestätigen',incomplete:'Unvollständige Buchung ergänzen',missing:'Fehlende Buchung ergänzen','absence-conflict':'Arbeitszeit und Abwesenheit prüfen','vacation-conflict':'Urlaub an arbeitsfreiem Tag prüfen'})[kind]||'Arbeitstag prüfen';
+}
+function issueReviewRows90(issues){
+ if(!issues?.length)return '';
+ return '<section class="issue-list90" aria-label="Offene Prüfhinweise"><h3>'+issues.length+(issues.length===1?' Prüfhinweis':' Prüfhinweise')+'</h3>'+issues.map(i=>'<button type="button" class="issue-row90" onclick="openIssueReview90(\''+esc(i.date)+'\',\''+esc(i.kind)+'\')"><span><b>'+esc(issueReviewTitle90(i.kind))+'</b><small>'+esc(formatDate(i.date,{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'}))+'</small></span><span aria-hidden="true">›</span></button>').join('')+'</section>';
+}
+function pendingOvernight90(k){
+ if(!isDateKey(k)||k<TRACKING_START_DATE||k>todayKey()||!state.days[k])return null;
+ const d=state.days[k],entries=d.entries||[],sig=timelineSignature86(entries),v=validateEntries(entries),calc=calculateDay(d);
+ if(!timelineRolls86(entries)||d.overnightConfirmation86?.signature===sig)return null;
+ const valid=v.complete&&v.plausible&&calc.plausible&&v.actual.at(-1)-v.actual[0]<=1440&&v.logged.at(-1)-v.logged[0]<=1440;
+ return {d,entries,sig,v,calc,valid};
+}
+function openIssueReview90(k,kind){
+ if(!isDateKey(k)||k<TRACKING_START_DATE)return;
+ if(kind==='vacation-conflict'){openAbsenceEditorForDay(k,'day');return}
+ if(kind!=='overnight-review'){openDayEditor(k);return}
+ const p=pendingOvernight90(k);if(!p){showToast('Dieser Tageswechsel ist bereits geklärt.');refreshAllDerivedViews();return}
+ uiState.overnightReview90={date:k,signature:p.sig};
+ $('overnightContext90').textContent=formatContextDate(k);
+ const dateAt=(timeline,i)=>timeline?formatDate(addDays(parseDateKey(k),Math.floor(timeline[i]/1440)),{day:'2-digit',month:'2-digit'}):'–';
+ $('overnightFacts90').innerHTML='<div class="overnight-table90"><div><b>Buchung</b><b>Tatsächlich</b><b>Dokumentiert</b></div>'+p.entries.map((e,i)=>'<div><span>'+esc(e.type==='in'?'Kommen':'Gehen')+'</span><span><b>'+esc(e.actual)+'</b><small>'+esc(dateAt(p.v.actual,i))+'</small></span><span><b>'+esc(e.logged)+'</b><small>'+esc(dateAt(p.v.logged,i))+'</small></span></div>').join('')+'</div><div class="overnight-net90"><span>Nettoarbeitszeit</span><strong>'+formatDuration(p.calc.net,{signed:false})+' h</strong></div>';
+ $('overnightExplanation90').textContent=p.valid?'Eine Buchung liegt nach Mitternacht. Gehören alle gezeigten Zeiten zum ausgewählten Arbeitstag? Bei Bestätigung bleiben Buchungen, Pausen und Saldo unverändert.':'Die Buchungsfolge ist zusätzlich unvollständig oder unplausibel. Bitte zuerst die Zeiten bearbeiten.';
+ $('overnightConfirm90').disabled=!p.valid;$('overnightError90').hidden=true;
+ openModal('overnightModal90');
+}
+function recordOvernightReview90(k,signature){
+ const p=pendingOvernight90(k);
+ if(!p||!p.valid||p.sig!==signature)return false;
+ const candidate=clone(p.d);candidate.overnightConfirmation86={signature:p.sig,confirmedAt:new Date().toISOString()};
+ // Existing atomic save path, including rollback on write failure. No edits to time or absence fields.
+ return commitUxDay(k,candidate);
+}
+function confirmOvernightReview90(){
+ const review=uiState.overnightReview90;if(!review)return;
+ if(!recordOvernightReview90(review.date,review.signature)){
+  const error=$('overnightError90');error.textContent='Bestätigung nicht gespeichert. Bitte Buchung erneut prüfen oder Gerätespeicher kontrollieren.';error.hidden=false;return;
+ }
+ uiState.overnightReview90=null;closeModal('overnightModal90');refreshAllDerivedViews();showToast('Tageswechsel bestätigt. Zeitkonto unverändert.');
+}
+function editOvernightReview90(){
+ const k=uiState.overnightReview90?.date;if(!k)return;
+ uiState.overnightReview90=null;closeModal('overnightModal90');openDayEditor(k);
+}
+
 function renderPeriod86(v,key){
  restoreWeekend88();const today=todayKey();if(key>today)key=today;if(key<TRACKING_START_DATE&&v!=='week')key=TRACKING_START_DATE;if(v==='week'&&key<dateKey(weekStart(TRACKING_START_DATE)))key=dateKey(weekStart(TRACKING_START_DATE));uiState.cursorDate=parseDateKey(key);
  if(v==='week'&&uiState.weekMonth){const w=dateKey(weekStart(key)),[yy,mm]=uiState.weekMonth.split('-').map(Number),last=dateKey(new Date(yy,mm,0,12));if(w>last||addDays(parseDateKey(w),6)<uiState.weekMonth+'-01')uiState.weekMonth=null}
@@ -698,7 +745,7 @@ function renderPeriod86(v,key){
  const metrics=[['Nettoarbeitszeit',periodValue86(r.workedMinutes)],['Sollzeit',periodValue86(r.targetMinutes)],['Zeitkonto '+(r.cutoff===now?'Stichtag':v==='week'?'Ende':v==='month'?'Monatsende':'Jahresende'),formatDuration(r.closingBalance)]];
  const extra=[['Manuelle Pause',periodValue86(r.pauseMinutes)+' h'],['Zeitkonto am Anfang',formatDuration(r.openingBalance)+' h'],['Urlaub genommen',formatDayCount(r.vacationTaken)],['Urlaub geplant',formatDayCount(r.vacationPlanned)],['Krankheit',formatDayCount(r.sickDays)],['Zeitausgleich',formatDayCount(r.timeOffDays)],['Sonstige Abwesenheit',formatDayCount(r.otherAbsenceDays)],['Fehlende Tage',String(r.missingDays)],['Unvollständige Tage',String(r.incompleteDays)]];
  const warnings=r.issues||[];
- $('timesContent').innerHTML='<div class="period87-nav"><button onclick="movePeriod86(-1)" '+(previous?'':'disabled')+' aria-label="Vorheriger Zeitraum">‹</button><button type="button" class="period87-select" onclick="periodPicker87()"><b>'+esc(title)+' <span aria-hidden="true">⌄</span></b><small>'+esc(subtitle)+'</small></button><button onclick="movePeriod86(1)" '+(next?'':'disabled')+' aria-label="Nächster Zeitraum">›</button></div>'+(v==='week'&&uiState.weekMonth?'<div class="period86-links"><button onclick="choosePeriod86(\'month\',\''+uiState.weekMonth+'-01\')">‹ Zum Monat</button><button onclick="choosePeriod86(\'week\',\''+r.calendarStart+'\')">Ganze Woche</button></div>':'')+'<section class="period87-chart"><div class="period87-chart-head"><span>'+({week:'Tägliche',month:'Wöchentliche',year:'Monatliche'})[v]+' Zeitdifferenz (h)</span><b aria-live="polite">'+details+'</b></div>'+chart+'<div class="period87-saldo"><span>'+({week:uiState.weekMonth?'Abschnittssaldo':'Wochensaldo',month:'Monatssaldo',year:'Jahressaldo'})[v]+'</span><strong class="'+(delta<0?'red':delta>0?'green':'neutral')+'">'+formatDuration(delta)+' h</strong></div></section><div class="period87-metrics">'+metrics.map(([l,n],i)=>'<div><small>'+esc(l)+'</small><b class="'+(i===2?(r.closingBalance<0?'red':'green'):'')+'">'+esc(n)+' h</b></div>').join('')+'</div><details class="period87-more"><summary>Weitere Kennzahlen'+(warnings.length?' <span class="warn86">· '+warnings.length+(warnings.length===1?' Prüfhinweis':' Prüfhinweise')+'</span>':'')+'<span class="warn86" id="periodAlertFlag87" hidden> · Hinweise</span></summary><div id="periodAlerts87"></div><dl>'+extra.map(([l,n])=>'<div><dt>'+esc(l)+'</dt><dd>'+esc(n)+'</dd></div>').join('')+'</dl>'+((r.plannedVacationDays||[]).length?'<h4>Geplanter Urlaub nach Stichtag</h4>'+r.plannedVacationDays.map(d=>'<button type="button" class="period87-extra-row" onclick="openAbsenceEditorForDay(\''+d.date+'\',\'day\')">'+esc(formatDate(d.date,{weekday:'short',day:'2-digit',month:'2-digit'}))+' · '+esc(formatDayCount(d.units))+' T. ›</button>').join(''):'')+(warnings.length?'<h4>Prüfhinweise</h4>'+warnings.map(w=>'<button type="button" class="period87-extra-row" onclick="openDayEditor(\''+w.date+'\')">'+esc(formatDate(w.date,{day:'2-digit',month:'2-digit'}))+' · '+esc(w.label)+'</button>').join(''):'')+'</details>'+reportButton88(({week:uiState.weekMonth?'Wochenabschnitt':'Wochenbericht',month:'Monatsbericht',year:'Jahresbericht'})[v])+'<h3 class="period87-heading">'+heading+' <small>'+items.length+'</small></h3><section class="period87-list">'+rows+'</section>';
+ $('timesContent').innerHTML='<div class="period87-nav"><button onclick="movePeriod86(-1)" '+(previous?'':'disabled')+' aria-label="Vorheriger Zeitraum">‹</button><button type="button" class="period87-select" onclick="periodPicker87()"><b>'+esc(title)+' <span aria-hidden="true">⌄</span></b><small>'+esc(subtitle)+'</small></button><button onclick="movePeriod86(1)" '+(next?'':'disabled')+' aria-label="Nächster Zeitraum">›</button></div>'+(v==='week'&&uiState.weekMonth?'<div class="period86-links"><button onclick="choosePeriod86(\'month\',\''+uiState.weekMonth+'-01\')">‹ Zum Monat</button><button onclick="choosePeriod86(\'week\',\''+r.calendarStart+'\')">Ganze Woche</button></div>':'')+'<section class="period87-chart"><div class="period87-chart-head"><span>'+({week:'Tägliche',month:'Wöchentliche',year:'Monatliche'})[v]+' Zeitdifferenz (h)</span><b aria-live="polite">'+details+'</b></div>'+chart+'<div class="period87-saldo"><span>'+({week:uiState.weekMonth?'Abschnittssaldo':'Wochensaldo',month:'Monatssaldo',year:'Jahressaldo'})[v]+'</span><strong class="'+(delta<0?'red':delta>0?'green':'neutral')+'">'+formatDuration(delta)+' h</strong></div></section><div class="period87-metrics">'+metrics.map(([l,n],i)=>'<div><small>'+esc(l)+'</small><b class="'+(i===2?(r.closingBalance<0?'red':'green'):'')+'">'+esc(n)+' h</b></div>').join('')+'</div><details class="period87-more"><summary>Weitere Kennzahlen'+'<span class="warn86" id="periodAlertFlag87" hidden> · Hinweise</span></summary><div id="periodAlerts87"></div><dl>'+extra.map(([l,n])=>'<div><dt>'+esc(l)+'</dt><dd>'+esc(n)+'</dd></div>').join('')+'</dl>'+((r.plannedVacationDays||[]).length?'<h4>Geplanter Urlaub nach Stichtag</h4>'+r.plannedVacationDays.map(d=>'<button type="button" class="period87-extra-row" onclick="openAbsenceEditorForDay(\''+d.date+'\',\'day\')">'+esc(formatDate(d.date,{weekday:'short',day:'2-digit',month:'2-digit'}))+' · '+esc(formatDayCount(d.units))+' T. ›</button>').join(''):'')+'</details>'+issueReviewRows90(warnings)+reportButton88(({week:uiState.weekMonth?'Wochenabschnitt':'Wochenbericht',month:'Monatsbericht',year:'Jahresbericht'})[v])+'<h3 class="period87-heading">'+heading+' <small>'+items.length+'</small></h3><section class="period87-list">'+rows+'</section>';
  if(v==='week')$('timesContent').querySelector?.('.period87-heading')?.appendChild($('weekendRow88'));
  $('timesContent').querySelectorAll('[data-period-pick]').forEach(el=>{const pick=()=>{const expanded=$('timesContent').querySelector('.period87-more')?.open;uiState.periodPick=Number(el.dataset.periodPick);renderPeriod86(v,dateKey(uiState.cursorDate));syncPeriodAlerts87();const detail=$('timesContent').querySelector('.period87-more');if(detail&&expanded)detail.open=true};el.addEventListener('click',pick);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();$('timesContent').querySelector('[data-period-pick="'+uiState.periodPick+'"]')?.focus()}})});
 
