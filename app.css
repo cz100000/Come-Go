@@ -545,3 +545,9 @@ body.times-shadowless:has(#times[data-period="month"].active) .app{padding-top:c
 #times[data-period="week"] .period87-heading small{margin-left:8px}
 #times .period88-legend{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:11px;padding:4px 0}
 #times .period88-legend i{width:12px;height:12px;border-radius:3px;background:#e2e5e9}
+
+#times #timesChartArea .overtime-title-row{display:flex;flex-wrap:wrap;gap:8px}
+#times #timesChartArea .chart-toggle{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+#times #timesChartArea .chart-toggle button{font-size:12px;white-space:normal}
+#times #timesChartArea .chart-item.unavailable{opacity:1;cursor:default}
+#times #timesChartArea .chart-item.unavailable .chart-bar{fill:#e2e5e9!important;opacity:1;stroke:none!important}
