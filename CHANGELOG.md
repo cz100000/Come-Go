@@ -1,3 +1,8 @@
+## V5.82 – 13.12.2026
+- Lokale Medien-Audioengine, Testtöne und Fehlererkennung; Wiedergabe im Silent-Modus vorgesehen, Geräteabnahme offen.
+- Versionsangaben in Manifest, Titel, iOS-Installationsname und Cache konsistent; permanente Freischaltaktion entfernt, expliziter Import über #import bleibt geschützt möglich.
+- Details: AENDERUNGEN_V5_82.md. Keine Änderung der fachlichen Berechnung oder privaten Datendateien.
+
 ## V5.78 – 13.12.2026
 - Vier situationsabhängige Heute-Widgets; feste Navigationsleiste; direkte Bearbeitung, Rückgängig und schnelle Nachbuchung.
 - Getrennte Mindestpausen-Vergleichsrechnung mit eigenständigem PDF, Sicherungserinnerung, keine Änderungen an regulärer Berechnung oder privaten Daten.
