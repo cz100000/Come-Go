@@ -254,7 +254,7 @@ body.today-fixed .app{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bot
   #today .today-action-dock .today-secondary-actions{position:relative;z-index:1}
 }
 
-/* V5.82 – audio test controls in settings; no change to Today layout. */
+/* V5.83 – audio test controls in canonical settings card; no change to Today layout. */
 .sound-test-row{padding:10px 13px 12px;border-top:1px solid var(--line);display:grid;gap:8px;min-width:0;background:#fff}
 .sound-test-label{display:grid;gap:3px}
 .sound-test-label b{font-size:13px;font-weight:650}
@@ -263,3 +263,5 @@ body.today-fixed .app{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bot
 .sound-test-buttons button{display:flex;align-items:center;justify-content:center;min-height:44px;background:#fff;color:var(--blue);border:1px solid var(--line);border-radius:11px;font-size:13px;font-weight:650}
 .sound-test-buttons button:disabled{opacity:.45;cursor:default}
 #soundTestStatus{margin:0;min-height:1.35em;overflow-wrap:anywhere}
+
+#settingsModal .sound-test-buttons button{width:100%;margin:0} #settingsModal #soundProfileHint{color:var(--muted);font-size:12px} #settingsModal #soundTestStatus{margin:0}
