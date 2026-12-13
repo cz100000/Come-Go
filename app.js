@@ -1319,7 +1319,7 @@ function recordCarryExpiry91(year,signature){
  if(!review?.confirmedAt||!q.carryPending||todayKey()<=q.deadline||expirySignature91(year,q)!==signature)return false;
  return saveVacationSettings91(()=>{state.settings.vacationYearReviews91[year]={...review,expiry:{days:q.carryPending,signature,confirmedAt:new Date().toISOString()}}});
 }
-let rollover91={date:null,promptedYear:null,ready:false,context:null};
+let rollover91={date:null,promptedYear:null,notifiedDate:null,ready:false,context:null};
 function openCarryReview91(year=Number(todayKey().slice(0,4))){
  if(year<2027||year>Number(todayKey().slice(0,4)))return;
  const q=vacationMetricsForYear(year),status=carryStatus91(year,q),old=carryReview91(year);
@@ -1379,9 +1379,16 @@ function rolloverTick91(resume=false){
   refreshAllDerivedViews();
  }
  rollover91.date=date;
- if(year<2027||rollover91.promptedYear===year||carryReview91(year)?.confirmedAt||document.hidden||document.querySelector('.modal.open')||$('mobileReport')?.classList.contains('open'))return;
+ if(year<2027||document.hidden||document.querySelector('.modal.open')||$('mobileReport')?.classList.contains('open'))return;
  // Do not interrupt seed unlock, unsaved editors, or a full-screen report.
- openCarryReview91(year);
+ if(!carryReview91(year)?.confirmedAt){if(rollover91.promptedYear!==year)openCarryReview91(year);return}
+ if(rollover91.notifiedDate!==date){
+  rollover91.notifiedDate=date;
+  const q=vacationMetricsForYear(year),st=carryStatus91(year,q);
+  if(st.changed)showToast('Vorjahresurlaub geändert. Bitte Übertrag unter Urlaub prüfen.');
+  else if(st.expired)showToast(formatVacationDays(q.carryPending)+' Resturlaub nach Fristablauf zur Prüfung. Siehe Urlaub.');
+  else if(st.expiring)showToast(formatVacationDays(q.carryRemaining)+' Resturlaub bis '+formatDate(q.deadline,{day:'2-digit',month:'2-digit',year:'numeric'})+'. Siehe Urlaub.');
+ }
 }
 
 function vacationMetricsForYear(year){
