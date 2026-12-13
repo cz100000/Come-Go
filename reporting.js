@@ -26,6 +26,10 @@ function reportPresentation(model){
   p.closingLabel='Zeitkonto Jahresende / Stichtag';p.closingValue=delta(r.closingBalance);
   p.metrics=[['Zeitkonto Jahresanfang',delta(r.openingBalance)],['Veränderung im Jahr',delta(r.annualDelta)],['Sollzeit Jahr',dur(r.targetMinutes)],['Nettoarbeitszeit Jahr',dur(r.workedMinutes)],['Angerechnete manuelle Pause',dur(r.pauseMinutes)],['Urlaub genommen',dc(r.vacationTaken)],['Urlaub geplant',dc(r.vacationPlanned)],['Urlaub gesamt',dc(r.vacationUsed)],['Urlaub verbleibend',vd(r.vacationRemaining)],['Krankheitstage',dc(r.sickDays)],['Zeitausgleichstage',dc(r.timeOffDays)],['Sonstige Abwesenheiten',dc(r.otherAbsenceDays)],['Unvollständige Tage',String(r.incompleteDays)],['Fehlende Tage',String(r.missingDays)]];
   p.sections.push(section('Monatsübersicht',[col('Monat',80),col('Anfang',63,'right'),col('Soll',61,'right'),col('Netto',61,'right'),col('Man. Pause',54,'right'),col('Diff.',60,'right'),col('Ende',65,'right'),col('U genommen',65,'right'),col('U geplant',63,'right'),col('Krank',53,'right'),col('Zeit-\nausgleich',63,'right'),col('Sonstige',57,'right')],r.months.filter(m=>m.end>=TRACKING_START_DATE&&(m.start<=todayKey()||m.vacationPlanned>0)).map(m=>[new Intl.DateTimeFormat('de-DE',{month:'long'}).format(new Date(r.year,m.month,1)),delta(m.openingBalance),dur(m.targetMinutes),dur(m.workedMinutes),dur(m.pauseMinutes),delta(m.periodDelta),delta(m.closingBalance),dc(m.vacationTaken),dc(m.vacationPlanned),dc(m.sickDays),dc(m.timeOffDays),dc(m.otherAbsenceDays)])));
+ }else if(model.kind==='overall'){
+  p.closingLabel='Gesamtes Arbeitszeitkonto';p.closingValue=delta(r.closingBalance);
+  p.metrics=[['Zeitkonto am Anfang',delta(r.openingBalance)],['Gesamtdifferenz',delta(r.periodDelta)],['Sollzeit',dur(r.targetMinutes)],['Nettoarbeitszeit',dur(r.workedMinutes)],['Angerechnete manuelle Pause',dur(r.pauseMinutes)],['Urlaub genommen',dc(r.vacationTaken)],['Krankheitstage',dc(r.sickDays)],['Zeitausgleichstage',dc(r.timeOffDays)],['Sonstige Abwesenheiten',dc(r.otherAbsenceDays)],['Unvollständige Tage',String(r.incompleteDays)],['Fehlende Tage',String(r.missingDays)]];
+  p.sections.push(section('Jahresübersicht',[col('Jahr',55),col('Anfang',80,'right'),col('Soll',80,'right'),col('Netto',80,'right'),col('Man. Pause',70,'right'),col('Diff.',80,'right'),col('Ende',80,'right'),col('Urlaub',65,'right'),col('Krank',60,'right'),col('Zeitausgleich',75,'right')],r.years.map(y=>[y.year,delta(y.openingBalance),dur(y.targetMinutes),dur(y.workedMinutes),dur(y.pauseMinutes),delta(y.annualDelta),delta(y.closingBalance),dc(y.vacationTaken),dc(y.sickDays),dc(y.timeOffDays)])));
  }else if(model.kind==='vacation'){
   p.closingLabel='Gesamt verbleibend';p.closingValue=vd(r.totalRemaining);
   p.metrics=[['Jahresanspruch',vd(r.ent.days)],[`Übertrag ${r.year-1}`,vd(r.ent.carryover)],['Gesamtanspruch inkl. Übertrag',vd(r.total)],['Übertrag verbraucht',vd(r.carryUsed)],['Übertrag verbleibend',vd(r.carryRemaining)],['Genommen',vd(r.taken)],['Geplant',vd(r.planned)],['Verbleibend',vd(r.totalRemaining)]];
@@ -46,7 +50,7 @@ function reportMetricHtml(p,mobile=false){
 }
 
 function showReportPresentation(p){
- uiState.printPresentation=p;reportShell(p.title,p.subtitle,reportMetricHtml(p),p.sections.map(reportTableHtml).join(''),p.kind==='vacation'?'year':p.kind);
+ uiState.printPresentation=p;reportShell(p.title,p.subtitle,reportMetricHtml(p),p.sections.map(reportTableHtml).join(''),p.kind==='vacation'||p.kind==='overall'?'year':p.kind);
 }
 
 function dayReport(k){openMobileReportFor('day',k)}
@@ -67,20 +71,21 @@ function mobileReportSection(s){
 }
 function currentMobilePresentation(){
  const y=uiState.mobileReportYear,m=uiState.mobileReportMonth,t=uiState.mobileReportType,k=uiState.mobileReportDate;
- return reportPresentation(t==='day'?buildDayReportModel(k):t==='week'?buildWeekReportModel(k,uiState.mobileWeekMonth||null):t==='month'?buildMonthReportModel(y,m):t==='vacation'?buildVacationReportModel(y):buildYearReportModel(y));
+ return reportPresentation(t==='day'?buildDayReportModel(k):t==='week'?buildWeekReportModel(k,uiState.mobileWeekMonth||null):t==='month'?buildMonthReportModel(y,m):t==='vacation'?buildVacationReportModel(y):t==='overall'?buildOverallReportModel():buildYearReportModel(y));
 }
 function mobileReportHtml(p){
- const priority={day:['Nettoarbeitszeit','Sollzeit','Tagesdifferenz','Angerechnete manuelle Pause'],week:['Nettozeit','Sollzeit',p.metrics.some(m=>m[0]==='Veränderung im Abschnitt')?'Veränderung im Abschnitt':'Veränderung in der Woche','Angerechnete manuelle Pause'],month:['Nettozeit','Sollzeit','Veränderung im Monat','Angerechnete manuelle Pause'],year:['Nettoarbeitszeit Jahr','Sollzeit Jahr','Veränderung im Jahr','Urlaub verbleibend'],vacation:['Jahresanspruch','Genommen','Geplant','Verbleibend']}[p.kind]||[];
+ const priority={day:['Nettoarbeitszeit','Sollzeit','Tagesdifferenz','Angerechnete manuelle Pause'],week:['Nettozeit','Sollzeit',p.metrics.some(m=>m[0]==='Veränderung im Abschnitt')?'Veränderung im Abschnitt':'Veränderung in der Woche','Angerechnete manuelle Pause'],month:['Nettozeit','Sollzeit','Veränderung im Monat','Angerechnete manuelle Pause'],year:['Nettoarbeitszeit Jahr','Sollzeit Jahr','Veränderung im Jahr','Urlaub verbleibend'],overall:['Nettoarbeitszeit','Sollzeit','Gesamtdifferenz','Angerechnete manuelle Pause'],vacation:['Jahresanspruch','Genommen','Geplant','Verbleibend']}[p.kind]||[];
  const main=priority.map(k=>p.metrics.find(m=>m[0]===k)).filter(Boolean),rest=p.metrics.filter(m=>!priority.includes(m[0]));
  return '<div class="mobile-report-hero card"><span>'+esc(p.closingLabel)+'</span><strong class="'+(p.closingValue.startsWith('-')?'red':p.kind==='vacation'?'available-value':'green')+'">'+esc(p.closingValue)+'</strong><small>'+esc(p.subtitle)+'</small></div><div class="report-tiles">'+reportTiles(main)+'</div><details class="report-detail-card report-all-metrics"><summary><b>Weitere Kennzahlen</b><i aria-hidden="true">›</i></summary><dl>'+rest.map(([label,value])=>'<div class="report-row-field"><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl></details>'+p.sections.map(mobileReportSection).join('');
 }
 function renderMobileReport(){
  const p=currentMobilePresentation(),month=p.kind==='month',y=uiState.mobileReportYear,m=uiState.mobileReportMonth,k=uiState.mobileReportDate,now=new Date(),dateKind=p.kind==='day'||p.kind==='week';
- uiState.mobilePresentation=p;$('mobileReportTitle').textContent={day:'Tagesbericht',week:'Wochenbericht',month:'Monatsbericht',year:'Jahresbericht',vacation:'Urlaubsbericht'}[p.kind];
+ uiState.mobilePresentation=p;$('mobileReportTitle').textContent={day:'Tagesbericht',week:'Wochenbericht',month:'Monatsbericht',year:'Jahresbericht',vacation:'Urlaubsbericht',overall:'Gesamtbericht'}[p.kind];
  $('mobileReportPeriod').textContent=dateKind?(p.kind==='day'?formatDate(k,{day:'2-digit',month:'2-digit',year:'numeric'}):p.subtitle):month?new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric'}).format(new Date(y,m,1)):String(y);
  $('mobileReportPrev').disabled=dateKind?k<=(p.kind==='week'?dateKey(weekStart(TRACKING_START_DATE)):TRACKING_START_DATE):month?`${y}-${pad(m+1)}`<=TRACKING_START_DATE.slice(0,7):y<=earliestYear();
  $('mobileReportNext').disabled=dateKind?k>=(p.kind==='week'?dateKey(weekStart(todayKey())):todayKey()):month?y===now.getFullYear()&&m===now.getMonth():y>=now.getFullYear();
  if(p.kind==='week'&&uiState.mobileWeekMonth){$('mobileReportTitle').textContent='Wochenabschnitt';$('mobileReportPrev').disabled=true;$('mobileReportNext').disabled=true;}
+ if(p.kind==='overall'){$('mobileReportPeriod').textContent=p.subtitle;$('mobileReportPrev').disabled=true;$('mobileReportNext').disabled=true;}
  $('mobileReportContent').innerHTML=mobileReportHtml(p);
 }
 function printMobileReport(){return shareReportPresentation(uiState.mobilePresentation||currentMobilePresentation())}
@@ -154,11 +159,11 @@ function pdfReportPages(p){
 
 function reportPdfFile(p){
  const blob=pdfBuildDocument(pdfReportPages(p)),period=p.periodLabel.replace(/[^0-9A-Za-zäöüÄÖÜß.-]+/g,'_');
- return new File([blob],`Arbeitszeit_${p.kind==='day'?'Tag':p.kind==='week'?'Woche':p.kind==='month'?'Monat':p.kind==='vacation'?'Urlaub':'Jahr'}_${period}.pdf`,{type:'application/pdf'});
+ return new File([blob],`Arbeitszeit_${p.kind==='day'?'Tag':p.kind==='week'?'Woche':p.kind==='month'?'Monat':p.kind==='vacation'?'Urlaub':p.kind==='overall'?'Gesamt':'Jahr'}_${period}.pdf`,{type:'application/pdf'});
 }
 
 function createReportPdfFile(type,y,m){
- const model=type==='day'?buildDayReportModel(y):type==='week'?buildWeekReportModel(y):type==='month'?buildMonthReportModel(y,m):type==='year'?buildYearReportModel(y):null;
+ const model=type==='day'?buildDayReportModel(y):type==='week'?buildWeekReportModel(y):type==='month'?buildMonthReportModel(y,m):type==='year'?buildYearReportModel(y):type==='overall'?buildOverallReportModel():null;
  if(!model)throw Error('Unbekannter Berichtstyp');return reportPdfFile(reportPresentation(model));
 }
 

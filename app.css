@@ -497,3 +497,57 @@ body.times-shadowless:has(#times[data-period="month"].active) .app{padding-top:c
 #times[data-period="month"] .period87-more summary{min-height:28px;padding:6px 0}
 #times[data-period="month"] .period87-heading{margin:3px 1px 3px}
 #times[data-period="month"] .period87-list{gap:2px}
+
+/* V5.88 – spacious mobile-first period views */
+#times .times-head-actions87{display:none!important}
+#times .segmented{grid-template-columns:repeat(4,minmax(0,1fr))!important;margin-bottom:12px!important}
+#times .segmented [data-view="history"]:not([hidden]){display:block!important;grid-column:auto}
+#times .segmented [data-view="day"]{display:none!important}
+#times .segmented button{min-width:0;min-height:44px;padding:8px 3px!important;font-size:13px}
+#times[data-period="history"] .times-page-header h1{font-size:27px!important}
+#times .period87-nav{margin-bottom:10px!important}
+#times .period87-chart{padding:14px 12px!important;margin-bottom:0!important;border-radius:16px 16px 0 0;border-bottom:0}
+#times .period87-chart svg,#times[data-period="month"] .period87-chart svg{max-height:none!important;height:auto!important;width:100%;aspect-ratio:320/258}
+#times .period87-chart-head{font-size:12px;min-height:20px}
+#times .period87-chart-head b:empty{display:none}
+#times .period87-chart{display:flex;flex-direction:column}
+#times .period87-saldo{order:-1;border:0;display:grid;gap:4px;padding:0 0 9px;justify-content:start}
+#times .period87-saldo span{font-size:12px;font-weight:500;color:var(--muted)}
+#times .period87-saldo strong{font-size:30px}
+#times .period87-metrics{gap:0!important;background:var(--card,#fff);border:1px solid var(--line);border-top:0;border-bottom:0;border-radius:0;padding:0 12px;margin:0!important}
+#times .period87-metrics>div{border:0;border-radius:0;border-top:1px solid var(--line);padding:10px 0!important;min-height:50px!important}
+#times .period87-metrics>div:last-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+#times .period87-metrics small{font-size:12px}
+#times .period87-metrics b{font-size:17px}
+#times .period87-more{margin:0 0 12px!important;border-radius:0 0 16px 16px;border-top:0;padding:0 12px}
+#times .period87-more summary{min-height:44px!important;border-top:1px solid var(--line);padding:12px 0!important}
+#times .period87-heading{margin:14px 2px 6px!important;font-size:15px}
+#times .period87-list{background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;overflow:hidden;gap:0!important}
+#times .period87-row{border:0;border-radius:0;min-height:48px!important;padding:9px 12px!important}
+#times .period87-row+.period87-row{border-top:1px solid var(--line)}
+#times .period87-row-label{display:grid;gap:3px}
+#times .period87-row-label small{font-size:11px}
+#times .report88{width:100%;min-height:52px;margin:10px 0;border:1px solid #b5cfc0;border-radius:12px;background:var(--card,#fff);color:var(--green);text-align:left}
+#times .weekend-row88{display:none}
+#times[data-period="week"] .weekend-row88{display:flex;justify-content:flex-end;padding:8px 4px}
+#times .weekend-row88 .times-header-weekend{max-width:none;gap:8px;min-height:44px}
+#times .weekend-row88 .times-header-weekend span{font-size:12px}
+#times #accountBack86{display:none!important}
+#times #accountHero87 .account-hero87{border-radius:16px;text-align:left;padding:14px}
+#times #timesChartArea .overtime-chart svg{max-height:none!important;width:100%;height:auto}
+#times #timesChartArea .chart-toggle{flex-wrap:wrap;gap:3px}
+#times #timesChartArea .chart-toggle button{min-height:44px}
+#times #timesChartArea .overtime-card{border-radius:16px;margin-bottom:0}
+#times #timesChartArea .account-years87{border-radius:14px}
+#times .period87-row:disabled{opacity:.68}
+
+#times[data-period="week"] .period87-heading .weekend-row88{padding:0;margin-left:auto;justify-content:flex-end;align-items:center;font-weight:400}
+#times[data-period="week"] .period87-heading small{margin-left:8px}
+#times .period88-legend{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:11px;padding:4px 0}
+#times .period88-legend i{width:12px;height:12px;border-radius:3px;background:#e2e5e9}
+
+#times #timesChartArea .overtime-title-row{display:flex;flex-wrap:wrap;gap:8px}
+#times #timesChartArea .chart-toggle{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+#times #timesChartArea .chart-toggle button{font-size:12px;white-space:normal}
+#times #timesChartArea .chart-item.unavailable{opacity:1;cursor:default}
+#times #timesChartArea .chart-item.unavailable .chart-bar{fill:#e2e5e9!important;opacity:1;stroke:none!important}
