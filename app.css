@@ -540,3 +540,8 @@ body.times-shadowless:has(#times[data-period="month"].active) .app{padding-top:c
 #times #timesChartArea .overtime-card{border-radius:16px;margin-bottom:0}
 #times #timesChartArea .account-years87{border-radius:14px}
 #times .period87-row:disabled{opacity:.68}
+
+#times[data-period="week"] .period87-heading .weekend-row88{padding:0;margin-left:auto;justify-content:flex-end;align-items:center;font-weight:400}
+#times[data-period="week"] .period87-heading small{margin-left:8px}
+#times .period88-legend{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:11px;padding:4px 0}
+#times .period88-legend i{width:12px;height:12px;border-radius:3px;background:#e2e5e9}
