@@ -109,3 +109,5 @@ body.times-shadowless .app{position:fixed;inset:0;width:min(100%,620px);height:1
 .shadow-details span{display:flex;justify-content:space-between;gap:7px}
 .shadow-disclaimer,.shadow-period-label{font-size:11px;color:var(--muted);line-height:1.45}
 @media(max-height:760px){#today .today-widget578{height:83px;min-height:83px;max-height:83px;padding-top:4px!important}.widget-ring{width:38px;height:38px;flex-basis:38px}.widget-copy strong{font-size:20px}.widget-dots{height:20px;flex-basis:20px}.widget-dots button{height:20px}}
+
+.absence-type-grid578{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:8px}.absence-type-grid578 .field{min-width:0}.absence-type-grid578 select{width:100%;min-width:0;font-size:13px;padding-inline:7px}.widget-content[role=button]{cursor:pointer}.widget-content[role=button]:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}.widget-copy strong{overflow:hidden;text-overflow:ellipsis}.widget-metric strong{font-size:clamp(13px,4.2vw,19px)}

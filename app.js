@@ -682,10 +682,11 @@ if(uiState.singleEntryDate===null||uiState.singleEntryIndex<0)return;
 const actual=$('singleEntryActual').value,type=$('singleEntryType').value,logged=roundLogged(actual,type);
 if(!isClock(actual)||!isClock(logged)){alert('Bitte beide Uhrzeiten vollständig eingeben.');return}
 if(uiState.singleEntryDate===todayKey()&&minutes(actual)>minutes(hm())){alert('Zukünftige Arbeitszeitbuchungen sind nicht zulässig.');return}
-const d=clone(dayObject(uiState.singleEntryDate,true)),entries=clone(d.entries||[]),old=entries[uiState.singleEntryIndex];if(!old)return;
-entries[uiState.singleEntryIndex]={...old,type,actual,logged,source:'manual',edited:true};
+const d=clone(dayObject(uiState.singleEntryDate)),entries=clone(d.entries||[]),old=entries[uiState.singleEntryIndex];if(!old)return;
+if(old.type===type&&old.actual===actual){closeModal('entryModal');return}
+entries[uiState.singleEntryIndex]={...old,type,actual,logged,source:'manual',edited:true,editedAt:new Date().toISOString()};
 const validation=validateEntries(entries);if(!validation.plausible){alert('Die Buchung kann nicht gespeichert werden. Kommen und Gehen müssen sich abwechseln; jede dokumentierte Uhrzeit muss mindestens fünf Minuten nach der vorherigen liegen.');return}
-d.entries=entries;d.edited=true;d.modifiedAt=new Date().toISOString();state.days[uiState.singleEntryDate]=d;touchDay(uiState.singleEntryDate);closeModal('entryModal');refreshAllDerivedViews();showToast(`${type==='in'?'Kommen':'Gehen'} gespeichert. Tagessaldo und Zeitkonto wurden aktualisiert.`);
+d.entries=entries;d.edited=true;d.modifiedAt=new Date().toISOString();if(!commitUxDay(uiState.singleEntryDate,d))return;closeModal('entryModal');refreshAllDerivedViews();showToast(`${type==='in'?'Kommen':'Gehen'} gespeichert. Tagessaldo und Zeitkonto wurden aktualisiert.`);
 }
 function restoreDeletedEntry(date,index,entry){
 const d=clone(dayObject(date,true)),entries=clone(d.entries||[]);entries.splice(Math.min(index,entries.length),0,clone(entry));const validation=validateEntries(entries);
@@ -705,7 +706,7 @@ const d=clone(dayObject(context.date,true));d.note=note;d.edited=true;d.modified
 
 function validateDayEditorEntries(entries,date){
 const errors=entries.map(()=>[]);entries.forEach((entry,i)=>{const expected=i%2===0?'in':'out';if(entry.type!==expected)errors[i].push(`Hier wird ${expected==='in'?'Kommen':'Gehen'} erwartet.`);if(!entry.actual||!isClock(entry.actual))errors[i].push('Tatsächliche Uhrzeit fehlt oder ist ungültig.');if(!entry.logged||!isClock(entry.logged))errors[i].push('Dokumentierte Uhrzeit fehlt oder ist ungültig.')});
-const actual=normalizedEntryTimeline(entries,'actual'),logged=normalizedEntryTimeline(entries,'logged');if(entries.length&&!actual){const i=Math.max(1,entries.findIndex((_,idx)=>idx>0&&minutes(entries[idx].actual)-minutes(entries[idx-1].actual)<0&&minutes(entries[idx-1].actual)-minutes(entries[idx].actual)<360));errors[i<1?1:i].push('Die tatsächlichen Uhrzeiten überschneiden sich oder liegen in unzulässiger Reihenfolge.')}if(entries.length&&!logged){const i=Math.max(1,entries.findIndex((_,idx)=>idx>0&&minutes(entries[idx].logged)-minutes(entries[idx-1].logged)<5&&minutes(entries[idx-1].logged)-minutes(entries[idx].logged)<360));errors[i<1?1:i].push('Die dokumentierten Uhrzeiten benötigen mindestens fünf Minuten Abstand und eine eindeutige Reihenfolge.')}
+const actual=normalizedEntryTimeline(entries,'actual'),logged=normalizedEntryTimeline(entries,'logged');if(entries.length&&!actual){const i=Math.max(1,entries.findIndex((_,idx)=>idx>0&&minutes(entries[idx].actual)-minutes(entries[idx-1].actual)<0&&minutes(entries[idx-1].actual)-minutes(entries[idx].actual)<360));errors[Math.min(errors.length-1,Math.max(0,i))].push('Die tatsächlichen Uhrzeiten überschneiden sich oder liegen in unzulässiger Reihenfolge.')}if(entries.length&&!logged){const i=Math.max(1,entries.findIndex((_,idx)=>idx>0&&minutes(entries[idx].logged)-minutes(entries[idx-1].logged)<5&&minutes(entries[idx-1].logged)-minutes(entries[idx].logged)<360));errors[Math.min(errors.length-1,Math.max(0,i))].push('Die dokumentierten Uhrzeiten benötigen mindestens fünf Minuten Abstand und eine eindeutige Reihenfolge.')}
 if(date===todayKey()&&actual){const now=minutes(hm());actual.forEach((value,i)=>{if(value>now)errors[i].push('Zukünftige Arbeitszeitbuchungen sind nicht zulässig.')})}
 const central=validateEntries(entries);if(entries.length&&!central.plausible&&!errors.some(list=>list.length))errors[0].push('Die Buchungsfolge ist nicht plausibel.');return{valid:errors.every(list=>!list.length),errors}
 }
@@ -1415,7 +1416,7 @@ function handleDayCockpitMenu(action){
   if(action==='review'){const issue=workdayIssueForDate(key,{includeReviewed:true});if(issue)uiState.dayCardDraft.workdayIssueReview={signature:issue.signature,reviewedAt:new Date().toISOString(),label:'Geprüft – Minusstunden sind korrekt'};renderDayCard()}
 }
 function dayCockpitInlineEditor(index){
-  const adding=index===-1,entries=uiState.dayCardDraft.entries||[],next=nextBookingActionMeta(entries),entry=adding?{type:next.type,actual:hm(),logged:roundLogged(hm(),next.type),source:'manual',edited:true}:clone(entries[index]);
+  const adding=index===-1,entries=uiState.dayCardDraft.entries||[],next=nextBookingActionMeta(entries),entry=adding?{type:next.type,actual:'',logged:'',source:'manual',edited:true}:clone(entries[index]);
   if(!entry)return'';
   return `<div class="day-inline-editor" data-inline-editor="${index}"><div class="day-inline-grid"><div class="field day-inline-type-field"><label for="dayInlineType">Art</label><select id="dayInlineType" data-base="${entry.type}"><option value="in" ${entry.type==='in'?'selected':''}>Kommen</option><option value="out" ${entry.type==='out'?'selected':''}>Gehen</option></select></div><div class="field day-inline-time-field"><label for="dayInlineActual">Tatsächlich</label><div class="native-input-shell day-inline-time-shell"><input id="dayInlineActual" type="time" value="${esc(entry.actual||'')}"></div></div><div class="field day-inline-time-field"><label for="dayInlineLogged">Dokumentiert</label><div class="native-input-shell day-inline-time-shell"><input id="dayInlineLogged" type="time" value="${esc(entry.logged||'')}"></div></div></div><div class="day-inline-error" id="dayInlineError" hidden></div><div class="day-inline-actions">${adding?'':'<button type="button" class="danger-link" id="dayInlineDelete">Buchung löschen</button>'}<div class="day-inline-action-buttons"><button type="button" id="dayInlineCancel">Abbrechen</button><button type="button" class="primary" id="dayInlineSave">Übernehmen</button></div></div></div>`;
 }
@@ -1504,6 +1505,7 @@ function saveDayCard(){
   if(key>todayKey()){const original=cleanDayCardDraft(uiState.dayCardOriginal||{}),workChanged=JSON.stringify({entries:candidate.entries||[],pause:Number(candidate.pauseMinutes)||0})!==JSON.stringify({entries:original.entries||[],pause:Number(original.pauseMinutes)||0});if(workChanged){showToast('Zukünftige Buchungen und Pausen sind gesperrt.');loadDayEditorDate(key);return}}
   if(!validation.valid){showToast('Buchungsfolge prüfen');uiState.dayCockpit.inlineIndex=Math.max(0,validation.errors.findIndex(x=>x.length));renderDayCard();return}
   if(dayAbsenceCode(candidate)!=='holiday'&&candidate.absence&&absenceDuration(candidate)==='full'&&(candidate.entries||[]).length){showToast('Ganztägige Abwesenheit und Buchungen können nicht gemeinsam gespeichert werden');uiState.dayCockpit.panel='absence';renderDayCard();return}
+  const calculated=calculateDay(candidate,key);if(validateEntries(candidate.entries).complete&&validateEntries(candidate.entries).plausible&&Number(candidate.pauseMinutes)>calculated.gross){showToast('Pause darf die Arbeitszeit nicht überschreiten');return}
   if(!dayCardIsDirty()){uiState.dayCardDraft=null;uiState.dayCardOriginal=null;closeModal('dayModal');refreshAllDerivedViews();showToast('Keine Änderungen vorhanden.');return}
   const originalImport=IMPORTED_BY_DATE[key];if(uiState.dayCardDraft.__deleteAll){if(originalImport)state.days[key]={date:key,entries:[],pauseMinutes:0,absence:null,absenceCode:null,note:'',holiday:null,absenceNote:'',edited:true,importCleared:true,modifiedAt:new Date().toISOString(),archived:Number(key.slice(0,4))<new Date().getFullYear()};else delete state.days[key]}else if(originalImport&&JSON.stringify(candidate)===JSON.stringify(originalImport))state.days[key]=clone(originalImport);else{candidate.date=key;candidate.edited=true;candidate.modifiedAt=new Date().toISOString();candidate.archived=Number(key.slice(0,4))<new Date().getFullYear();state.days[key]=candidate}
   uiState.cursorDate=parseDateKey(key);touchDay(key);uiState.dayCardDraft=null;uiState.dayCardOriginal=null;closeModal('dayModal');refreshAllDerivedViews();showToast('Tag gespeichert. Tagessaldo und Zeitkonto wurden aktualisiert.')
@@ -1555,7 +1557,7 @@ function vacationReportRows(year){return reportPresentation(buildVacationReportM
 function openMobileReport(type){uiState.mobileReportType=type;const now=new Date();if(type==='month'){const v=$('reportMonth').value||todayKey().slice(0,7);uiState.mobileReportYear=Number(v.slice(0,4));uiState.mobileReportMonth=Number(v.slice(5,7))-1}else uiState.mobileReportYear=Number($('reportYear').value)||now.getFullYear();$('mobileReport').classList.add('open');$('mobileReport').setAttribute('aria-hidden','false');document.body.classList.add('preview-open');renderMobileReport()}
 function shiftMobileReport(delta){if(uiState.mobileReportType==='month'){const d=new Date(uiState.mobileReportYear,uiState.mobileReportMonth+delta,1);if(d>new Date())return;uiState.mobileReportYear=d.getFullYear();uiState.mobileReportMonth=d.getMonth();$('reportMonth').value=`${uiState.mobileReportYear}-${pad(uiState.mobileReportMonth+1)}`}else{const y=uiState.mobileReportYear+delta;if(y>new Date().getFullYear()||y<earliestYear())return;uiState.mobileReportYear=y;$('reportYear').value=String(y)}renderMobileReport()}
 function openTodayQuickCard(){const d=dayObject(todayKey());$('todayQuickPause').value=String(Math.max(0,Number(d.pauseMinutes)||0));$('todayQuickComment').value=d.note||'';openModal('todayQuickModal')}
-function saveTodayQuickCard(){const pause=Number($('todayQuickPause').value);if(!Number.isInteger(pause)||pause<0||pause>1440){showToast('Pause prüfen');return}const k=todayKey(),d=clone(dayObject(k));const calc=calculateDay(d);if(calc.complete&&calc.plausible&&d.entries.length&&pause>calc.gross){showToast('Pause darf die Arbeitszeit nicht überschreiten');return}d.pauseMinutes=pause;d.note=$('todayQuickComment').value.trim();d.edited=true;d.modifiedAt=new Date().toISOString();if(!commitUxDay(k,d))return;closeModal('todayQuickModal');refreshAllDerivedViews();showToast('Pause und Kommentar gespeichert')}
+function saveTodayQuickCard(){const pause=Number($('todayQuickPause').value);if(!Number.isInteger(pause)||pause<0||pause>1440){showToast('Pause prüfen');return}const k=todayKey(),d=clone(dayObject(k));const calc=calculateDay(d),valid=validateEntries(d.entries),note=$('todayQuickComment').value.trim();if(valid.complete&&valid.plausible&&pause>calc.gross){showToast('Pause darf die Arbeitszeit nicht überschreiten');return}if(pause===(Number(d.pauseMinutes)||0)&&note===(d.note||'')){closeModal('todayQuickModal');return}d.pauseMinutes=pause;d.note=note;d.edited=true;d.modifiedAt=new Date().toISOString();if(!commitUxDay(k,d))return;closeModal('todayQuickModal');refreshAllDerivedViews();showToast('Pause und Kommentar gespeichert')}
 guardedModalIds.add('todayQuickModal');
 
 
@@ -1825,29 +1827,38 @@ function renderTodayWidget(allowCelebrate=true){
  const metric=(label,value)=>'<div class="widget-metric"><small>'+label+'</small><strong>'+value+'</strong></div>';
  let content='';
  if(index===0){
-   if(mode==='absence'){content='<div class="widget-copy"><small>Heute</small><strong>'+esc(d.absence||'Abwesenheit')+'</strong><span>Tagessoll '+widgetValue(v.target,false)+'</span></div>'}
+   if(mode==='absence'){
+     const key=todayKey()+'|'+calculationRevision;
+     if(dayAbsenceCode(d)==='vacation'&&uiState.widgetVacation?.key!==key)uiState.widgetVacation={key,remaining:vacationMetricsForYear(Number(todayKey().slice(0,4))).totalRemaining};
+     const detail=dayAbsenceCode(d)==='vacation'?'Verfügbarer Urlaub: '+esc(formatVacationDays(uiState.widgetVacation.remaining)):'Tagessoll '+widgetValue(v.target,false);
+     content='<div class="widget-copy"><small>Heute</small><strong>'+esc(d.absence||'Abwesenheit')+'</strong><span>'+detail+'</span></div>'
+   }
    else if(!state.settings.countdownEnabled){content='<div class="widget-copy"><small>Tagesziel</small><strong>'+widgetValue(v.target,false)+'</strong><span>Countdown deaktiviert</span></div>'}
    else if(mode==='free'){content='<div class="widget-copy"><small>Heute</small><strong>Arbeitsfreier Tag</strong><span>Buchungen weiterhin möglich</span></div>'}
    else if(snap.achieved){content='<div class="widget-copy"><small>Tagesziel erreicht</small><strong>'+widgetValue(snap.overtime)+'</strong><span>Zusätzliche Arbeitszeit heute'+provisional+'</span></div><div class="widget-ring reached" aria-label="Tagesziel erreicht">✓</div>'}
    else if(mode==='before'){content='<div class="widget-copy"><small>Heutige Sollzeit</small><strong>'+widgetValue(v.target,false)+'</strong><span>Countdown startet mit Kommen</span></div><div class="widget-ring" style="--pct:0%">0%</div>'}
    else if(!v.valid){content='<div class="widget-copy"><small>Tagesfortschritt</small><strong>Einträge prüfen</strong><span>Arbeitszeit noch nicht abschließend berechenbar</span></div>'}
    else{
-     const now=snap.now,base=new Date(now.getTime());base.setSeconds(0,0);base.setMinutes(Math.ceil(base.getMinutes()/5)*5);
-     const projected=new Date(base.getTime()+snap.remainingWork*60000);
+     const now=snap.now,base=new Date(now.getTime());base.setSeconds(0,0);
+     const lastIn=d.entries?.at(-1),startMin=lastIn?.type==='in'?minutes(lastIn.logged):0;
+     const roundedNow=Math.floor((now.getHours()*60+now.getMinutes())/5)*5;
+     const endMin=Math.ceil((Math.max(roundedNow,startMin)+snap.remainingWork)/5)*5;
+     base.setHours(0,0,0,0);const projected=new Date(base.getTime()+endMin*60000);
      const end=projected.getDate()===now.getDate()?hm(projected)+' Uhr':'am Folgetag';
      const pct=Math.min(100,Math.floor(snap.progress*100));
      content='<div class="widget-copy"><small>'+(v.active?'Voraussichtlicher Feierabend':'Tagesstand')+'</small><strong>'+(v.active?end:widgetValue(v.net,false))+'</strong><span>Noch '+widgetValue(snap.remainingWork,false)+' Arbeitszeit</span></div><div class="widget-ring" style="--pct:'+pct+'%">'+pct+'%</div>';
    }
  }else if(index===1){
-   content='<div class="widget-wide"><small>Heutige Arbeitszeit'+provisional+'</small><div class="widget-metrics three">'+metric('Brutto',widgetValue(v.gross,false))+metric('Pause',widgetValue(v.pause,false))+metric('Netto',v.valid?widgetValue(v.net,false):'–')+'</div></div>';
+   content='<div class="widget-wide"><small>Heutige Arbeitszeit'+provisional+'</small><div class="widget-metrics three">'+metric('Brutto',widgetValue(v.workGross,false))+metric('Pause (man.)',widgetValue(v.manual,false))+metric('Netto',v.valid?widgetValue(v.net,false):'–')+'</div>'+(v.booking?'<span class="widget-foot">Buchungspausen bereits abgezogen: '+v.booking+' Min.</span>':'')+'</div>';
  }else if(index===2){
    const r=minimumPauseComparison(v.net,v.pause,v.diff);
-   content='<div class="widget-wide"><small>Mindestpausenvergleich'+provisional+'</small><div class="widget-metrics">'+metric('Tatsächlich',v.valid?widgetValue(v.diff):'–')+metric('Hypothetisch',v.valid?widgetValue(r.shadowDiff):'–')+'</div><span class="widget-foot">Rechnerische Differenz: '+(v.valid?r.extra+' Min.':'–')+'</span></div>';
+   content='<div class="widget-wide"><small>Mindestpausenvergleich'+provisional+'</small><div class="widget-metrics">'+metric('Tatsächlich',v.valid?widgetValue(v.diff):'–')+metric('Hypothetisch',v.valid?widgetValue(r.shadowDiff):'–')+'</div><span class="widget-foot">Differenz: '+(v.valid?r.extra+' Min.':'–')+' · Details ›</span></div>';
  }else{
    const before=balanceBefore(todayKey());
    content='<div class="widget-wide"><small>Arbeitszeitkonto'+provisional+'</small><div class="widget-metrics">'+metric('Vor Tagesbeginn',widgetValue(before))+metric('Inklusive heute',v.valid?widgetValue(before+v.diff):'–')+'</div></div>';
  }
  if(host.dataset.content!==content){host.innerHTML=content;host.dataset.content=content}
+ if(index===2){host.setAttribute('role','button');host.setAttribute('tabindex','0');host.setAttribute('aria-label','Mindestpausenvergleich heute öffnen')}else{host.removeAttribute('role');host.removeAttribute('tabindex');host.removeAttribute('aria-label')}
  if(dots.dataset.index!==String(index)){
    dots.dataset.index=String(index);dots.querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===index));b.classList.toggle('active',i===index)});
  }
@@ -1885,7 +1896,7 @@ function flushDayEditorInput(){
  if(!uiState.dayCardDraft)return true;
  const cockpit=uiState.dayCockpit;
  if(!cockpit)return true;
- const pending=cockpit.inlineIndex!==null||dayCockpitPendingDirty();
+ const pending=cockpit.inlineIndex===-1||dayCockpitPendingDirty();
  if(!pending)return true;
  const button=$('dayInlineSave')||$('dayPauseApply')||$('dayCommentApply')||$('dayAbsenceApplyInline');
  if(!button)return !dayCockpitPendingDirty();
@@ -1900,8 +1911,8 @@ function renderBackupReminder(){
  const changed=Number.isFinite(backup)?last>backup:last>0;
  button.hidden=!(changed&&(!Number.isFinite(backup)||now-backup>=7*86400000));
 }
-function openPauseComparison(){
- const period=$('shadowPeriod');period.value='all';$('shadowDate').value=todayKey();renderPauseComparison();openModal('shadowModal');
+function openPauseComparison(selection='all'){
+ const period=$('shadowPeriod');period.value=selection==='day'?'day':'all';$('shadowDate').max=todayKey();$('shadowDate').value=todayKey();renderPauseComparison();openModal('shadowModal');
 }
 function renderPauseComparison(){
  const period=$('shadowPeriod').value,k=$('shadowDate').value||todayKey(),safe=isDateKey(k)?(k>todayKey()?todayKey():k):todayKey();
@@ -1911,25 +1922,52 @@ function renderPauseComparison(){
  if(period==='month'){from=safe.slice(0,7)+'-01';const d=parseDateKey(from);to=dateKey(new Date(d.getFullYear(),d.getMonth()+1,0,12))}
  if(period==='year'){from=safe.slice(0,4)+'-01-01';to=safe.slice(0,4)+'-12-31'}
  $('shadowDateField').hidden=period==='all';
+ from=from<TRACKING_START_DATE?TRACKING_START_DATE:from;to=to>todayKey()?todayKey():to;
  const sum=pauseComparisonRange(from,to),signed=n=>widgetValue(n),unsigned=n=>widgetValue(n,false);
+ let provisional=false;
+ if(period==='day'&&safe===todayKey()){
+   const facts=todayWidgetFacts(dayObject(safe));
+   if(facts.active&&facts.valid){const live=minimumPauseComparison(facts.net,facts.pause,facts.diff);Object.assign(sum,{net:live.net,shadowNet:live.shadowNet,diff:live.diff,shadowDiff:live.shadowDiff,extra:live.extra,affected:live.extra>0?1:0,excluded:0});provisional=true}
+ }
+ uiState.shadowSelection={from,to,period,sum,provisional};
  const row=(name,a,b)=>'<tr><th scope="row">'+name+'</th><td>'+a+'</td><td>'+b+'</td></tr>';
  const all=period==='all',bal=balanceThrough(todayKey());
- $('shadowResults').innerHTML='<div class="shadow-period-label">'+esc(formatContextDate(from<TRACKING_START_DATE?TRACKING_START_DATE:from))+' – '+esc(formatContextDate(to>todayKey()?todayKey():to))+'</div><table class="shadow-table"><thead><tr><th></th><th>Tatsächlich</th><th>Hypothetisch</th></tr></thead><tbody>'+row('Netto',unsigned(sum.net),unsigned(sum.shadowNet))+row('Saldo',signed(sum.diff),signed(sum.shadowDiff))+(all?row('Zeitkonto',signed(bal),signed(bal-sum.extra)):'')+'</tbody></table><div class="shadow-details"><span>Rechnerische Pausendifferenz <b>'+unsigned(sum.extra)+'</b></span><span>Betroffene Tage <b>'+sum.affected+'</b></span><span>Offene / unvollständige Tage <b>'+sum.excluded+'</b></span></div>';
+ $('shadowResults').innerHTML='<div class="shadow-period-label">'+esc(formatContextDate(from<TRACKING_START_DATE?TRACKING_START_DATE:from))+' – '+esc(formatContextDate(to>todayKey()?todayKey():to))+(provisional?' · Vorläufig':'')+'</div><table class="shadow-table"><thead><tr><th></th><th>Tatsächlich</th><th>Hypothetisch</th></tr></thead><tbody>'+row('Netto',unsigned(sum.net),unsigned(sum.shadowNet))+row('Saldo',signed(sum.diff),signed(sum.shadowDiff))+(all?row('Zeitkonto',signed(bal),signed(bal-sum.extra)):'')+'</tbody></table><div class="shadow-details"><span>Rechnerische Pausendifferenz <b>'+unsigned(sum.extra)+'</b></span><span>Betroffene Tage <b>'+sum.affected+'</b></span><span>Offene / unvollständige Tage <b>'+sum.excluded+'</b></span></div>';
+}
+function shadowReportPresentation(selection){
+ const {from,to,period,sum,provisional}=selection,signed=n=>formatDuration(n),unsigned=n=>formatDuration(n,{signed:false});
+ const bal=balanceThrough(todayKey());
+ const metrics=[['Nettoarbeitszeit tatsächlich',unsigned(sum.net)],['Nettoarbeitszeit hypothetisch',unsigned(sum.shadowNet)],['Zeitsaldo tatsächlich',signed(sum.diff)],['Zeitsaldo hypothetisch',signed(sum.shadowDiff)],['Rechnerische Pausendifferenz',unsigned(sum.extra)],['Betroffene Tage',String(sum.affected)],['Offene / unvollständige Tage',String(sum.excluded)]];
+ if(period==='all')metrics.push(['Gesamtzeitkonto tatsächlich',signed(bal)],['Gesamtzeitkonto hypothetisch',signed(bal-sum.extra)]);
+ return{kind:'shadow',title:'Mindestpausenvergleich – hypothetische Auswertung',subtitle:from+' bis '+to+(provisional?' · vorläufig':'')+' · Keine Änderung tatsächlicher Zeitbuchungen.',periodLabel:from+'_'+to,employeeName:state.settings.employeeName||'Arbeitszeit – persönliche Vergleichsrechnung',createdAt:new Date().toISOString(),signature:false,closingLabel:'Rechnerische Pausendifferenz',closingValue:unsigned(sum.extra),metrics,sections:[{title:'Methodik und Grenzen',columns:[{label:'Hinweis',width:780}],rows:[['Stufe nach dokumentierter tatsächlicher Nettozeit: über 6 h = 30 Min., über 9 h = 45 Min.; vorhandene manuelle und gebuchte Pausen werden angerechnet. Nur die Differenz wird hypothetisch abgezogen.'],['Keine Aussage zur Lage und Mindestlänge von Pausenabschnitten. Kein Nachweis der Einhaltung des Arbeitszeitgesetzes. Offene Tage werden nicht hypothetisch gekürzt. Tages-Livewerte sind vorläufig.']]}]};
+}
+function createShadowPdfFile(selection){
+ const p=shadowReportPresentation(selection),blob=pdfBuildDocument(pdfReportPages(p));
+ return new File([blob],'Arbeitszeit_Mindestpausenvergleich_'+p.periodLabel+'.pdf',{type:'application/pdf'});
+}
+async function shareShadowPdf(){
+ try{if(!uiState.shadowSelection)return;const file=createShadowPdfFile(uiState.shadowSelection);
+ if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){try{await navigator.share({files:[file]});return}catch(e){if(e?.name==='AbortError')return}}
+ downloadBlob(file.name,file);
+ }catch(e){showToast(e?.message||'PDF-Erstellung fehlgeschlagen')}
 }
 function bindUx578(){
  const card=$('workCountdown'),host=$('todayWidgetContent'),dots=$('todayWidgetDots');
  if(card&&host&&dots){
    dots.querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',()=>setTodayWidget(i)));
-   let start=null;
+   let start=null,swipedAt=0;
    card.addEventListener('touchstart',e=>{if(e.touches.length===1)start={x:e.touches[0].clientX,y:e.touches[0].clientY};else start=null},{passive:true});
-   card.addEventListener('touchend',e=>{if(!start||!e.changedTouches.length)return;const x=e.changedTouches[0].clientX-start.x,y=e.changedTouches[0].clientY-start.y;start=null;if(Math.abs(x)>35&&Math.abs(x)>Math.abs(y)*1.3)setTodayWidget((uiState.widgetIndex||0)+(x<0?1:-1))},{passive:true});
+   card.addEventListener('touchend',e=>{if(!start||!e.changedTouches.length)return;const x=e.changedTouches[0].clientX-start.x,y=e.changedTouches[0].clientY-start.y;start=null;if(Math.abs(x)>35&&Math.abs(x)>Math.abs(y)*1.3){swipedAt=Date.now();setTodayWidget((uiState.widgetIndex||0)+(x<0?1:-1))}},{passive:true});
+   const showDetail=()=>{if(uiState.widgetIndex===2&&Date.now()-swipedAt>350)openPauseComparison('day')};
+   host.addEventListener('click',showDetail);
+   host.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showDetail()}});
    card.addEventListener('touchcancel',()=>{start=null},{passive:true});
    card.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();setTodayWidget((uiState.widgetIndex||0)+(e.key==='ArrowRight'?1:-1))}});
  }
  document.querySelectorAll('[data-quick-pause]').forEach(b=>b.addEventListener('click',()=>{$('todayQuickPause').value=b.dataset.quickPause;$('todayQuickPause').dispatchEvent(new Event('input',{bubbles:true}))}));
  guardedModalIds.add('missingBookingModal');
  $('saveMissingBooking')?.addEventListener('click',saveMissingBooking);
- $('shadowOpen')?.addEventListener('click',openPauseComparison);
+ $('shadowOpen')?.addEventListener('click',()=>openPauseComparison());$('shadowPdf')?.addEventListener('click',shareShadowPdf);
  $('shadowPeriod')?.addEventListener('change',renderPauseComparison);
  $('shadowDate')?.addEventListener('change',renderPauseComparison);
  $('backupReminder578')?.addEventListener('click',()=>$('shareBackupBtn').click());
