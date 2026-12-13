@@ -24,3 +24,7 @@ Status: Releasekandidat; Geräteabnahme offen.
 
 ## Datensicherheit
 Produktionsdaten werden auf dem Gerät weiterverwendet. Kein Reset, keine Änderung der historischen Buchungen, kein neuer persönlicher Startbestand und keine Veröffentlichung von Zugangsschlüsseln. Bereits vorhandene öffentliche Altbestände sind nicht Bestandteil dieser Änderung.
+
+## Veröffentlichung – 13.12.2026
+- Der Pages-Lauf Nr. 86 für Commit 9cd7e5d blieb bei der erneuten Prüfung in der Warteschlange, ohne gestartete Jobs. Ein Neustart wurde von GitHub mit HTTP 403 (Workflow already running) abgelehnt; ein Abbruch war laut GitHub-Oberfläche ebenfalls nicht möglich.
+- Dieser reine Dokumentationscommit dient als neuer Veröffentlichungsimpuls. App-Code, Versionsmarker, Offline-Cache und Datenbestände bleiben unverändert. Kein neuer fachlicher Test erforderlich; erfolgreicher Pages-Lauf und Geräteabnahme bleiben zu bestätigen.
