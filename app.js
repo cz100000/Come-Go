@@ -607,8 +607,9 @@ function openContextReport(){
 function openAccount86(){if(uiState.currentView==='history')return;uiState.accountReturn=uiState.currentView;setTimesView('history');document.querySelector('.app')?.scrollTo(0,0)}
 function closeAccount86(){uiState.currentView=uiState.accountReturn||'week';renderTimes();document.querySelector('.app')?.scrollTo(0,0)}
 function choosePeriod86(v,key,monthKey=null){
+ const scroller=document.querySelector('.app'),sameView=uiState.currentView===v,oldScroll=scroller?.scrollTop||0;
  uiState.currentView=v;uiState.cursorDate=parseDateKey(key<TRACKING_START_DATE&&v!=='week'?TRACKING_START_DATE:key);uiState.weekMonth=monthKey;uiState.periodPick=null;
- document.querySelectorAll('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);b.setAttribute('aria-selected',String(b.dataset.view===v))});renderTimes();document.querySelector('.app')?.scrollTo(0,0);
+ document.querySelectorAll('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);b.setAttribute('aria-selected',String(b.dataset.view===v))});renderTimes();scroller?.scrollTo(0,sameView?oldScroll:0);
 }
 function movePeriod86(n){
  const v=uiState.currentView,k=dateKey(uiState.cursorDate),d=parseDateKey(k);let key;
@@ -659,13 +660,14 @@ function chartGrid89(scale,left,right,top,bottom){
  return {y,svg:'<g class="chart-grid89">'+scale.ticks.map(v=>'<line x1="'+left+'" x2="'+right+'" y1="'+y(v)+'" y2="'+y(v)+'" class="'+(v===0?'chart-zero89':'chart-line89')+'"/><text x="'+(left-6)+'" y="'+(y(v)+3)+'" text-anchor="end">'+esc(chartTick89(v))+'</text>').join('')+'</g>'};
 }
 function periodChart89(items){
- const width=360,height=200,left=43,right=354,top=16,bottom=174,step=(right-left)/Math.max(items.length,1);
+ const width=360,height=200,left=43,right=354,top=22,bottom=162,step=(right-left)/Math.max(items.length,1);
  const scale=chartScale89(items.map(i=>i.value)),g=chartGrid89(scale,left,right,top,bottom),zero=g.y(0),bar=Math.min(28,step*.54);
  return '<svg viewBox="0 0 '+width+' '+height+'" role="group" aria-label="Zeitdifferenzen in Stunden; Stunden:Minuten bei Teilstunden">'+g.svg+items.map((i,n)=>{
  const center=left+step*(n+.5),value=i.value,available=value!==null&&Number.isFinite(value),selected=uiState.periodPick===n,fill=value<0?(selected?'#a65350':'#caa4a0'):(selected?'#506e91':'#9db1c9');
  const valLabel=available?formatDuration(value)+' h':i.status||'Noch kein Ist-Wert',y=available?g.y(value):zero;
  const mark=!available?'':value===0?'<circle cx="'+center+'" cy="'+zero+'" r="2" fill="#758091"/>':'<rect x="'+(center-bar/2)+'" y="'+Math.min(y,zero)+'" width="'+bar+'" height="'+Math.abs(y-zero)+'" rx="2.5" fill="'+fill+'"/>';
- return '<g data-period-pick="'+n+'" tabindex="0" role="button" aria-pressed="'+selected+'" aria-label="'+esc(i.title+' '+valLabel)+'"><rect x="'+(center-step/2)+'" y="0" width="'+step+'" height="'+height+'" fill="transparent"/>'+mark+'<text class="'+(!available?'chart-future89':'chart-x89')+'" x="'+center+'" y="192" text-anchor="middle">'+esc(i.label)+'</text></g>';
+ const label=available&&items.length<=7?'<text class="chart-value89" x="'+center+'" y="'+(value<0?y+12:y-6)+'" text-anchor="middle">'+esc(formatDuration(value))+'</text>':'';
+ return '<g data-period-pick="'+n+'" tabindex="0" role="button" aria-pressed="'+selected+'" aria-label="'+esc(i.title+' '+valLabel)+'"><rect x="'+(center-step/2)+'" y="0" width="'+step+'" height="'+height+'" fill="transparent"/>'+mark+label+'<text class="'+(!available?'chart-future89':'chart-x89')+'" x="'+center+'" y="192" text-anchor="middle">'+esc(i.label)+'</text></g>';
  }).join('')+'</svg>';
 }
 
