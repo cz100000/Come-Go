@@ -1605,7 +1605,7 @@ function closeModal(id){
 }
 function runAfterDirtyCheck(id,action){if(isModalDirty(id)){showInlineModalConfirm(id,'Änderungen verwerfen?','Die noch nicht gespeicherten Eingaben gehen verloren.','Verwerfen',()=>{closeModal(id);action?.()});return}closeModal(id);action?.()}
 function requestCloseModal(id){
-  if(id==='carryModal91'){rollover91.context=null;closeModal(id);return}
+  if(id==='carryModal91'){rollover91.promptedYear=Number(todayKey().slice(0,4));rollover91.context=null;closeModal(id);return}
   if(id==='dayModal'){requestDayCardClose();return}if(id==='settingsModal'){requestSettingsCardClose();return}if(id==='restoreConfirmModal'){cancelRestore();return}
   if(isModalDirty(id)){showInlineModalConfirm(id,'Änderungen verwerfen?','Die noch nicht gespeicherten Eingaben gehen verloren.','Verwerfen',()=>closeModal(id));return}closeModal(id);
 }
