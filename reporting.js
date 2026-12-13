@@ -85,7 +85,7 @@ function renderMobileReport(){
  uiState.mobilePresentation=p;$('mobileReportTitle').textContent={day:'Tagesbericht',week:'Wochenbericht',month:'Monatsbericht',year:'Jahresbericht',vacation:'Urlaubsbericht',overall:'Gesamtbericht'}[p.kind];
  $('mobileReportPeriod').textContent=dateKind?(p.kind==='day'?formatDate(k,{day:'2-digit',month:'2-digit',year:'numeric'}):p.subtitle):month?new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric'}).format(new Date(y,m,1)):String(y);
  $('mobileReportPrev').disabled=dateKind?k<=(p.kind==='week'?dateKey(weekStart(TRACKING_START_DATE)):TRACKING_START_DATE):month?`${y}-${pad(m+1)}`<=TRACKING_START_DATE.slice(0,7):y<=earliestYear();
- $('mobileReportNext').disabled=dateKind?k>=(p.kind==='week'?dateKey(weekStart(todayKey())):todayKey()):month?y===now.getFullYear()&&m===now.getMonth():y>=now.getFullYear();
+ $('mobileReportNext').disabled=dateKind?k>=(p.kind==='week'?dateKey(weekStart(todayKey())):todayKey()):month?y===now.getFullYear()&&m===now.getMonth():y>=(p.kind==='vacation'?Math.max(...vacationYearOptions()):now.getFullYear());
  if(p.kind==='week'&&uiState.mobileWeekMonth){$('mobileReportTitle').textContent='Wochenabschnitt';$('mobileReportPrev').disabled=true;$('mobileReportNext').disabled=true;}
  if(p.kind==='overall'){$('mobileReportPeriod').textContent=p.subtitle;$('mobileReportPrev').disabled=true;$('mobileReportNext').disabled=true;}
  $('mobileReportContent').innerHTML=mobileReportHtml(p);
