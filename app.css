@@ -677,3 +677,21 @@ button:disabled{cursor:default}
 #carryModal91 input{width:100%;min-width:0;box-sizing:border-box;font-size:16px;min-height:48px}
 .carry-expiry91{min-height:44px;border:1px solid #e8cfaa;color:#8b4b17;background:#fff8ee;border-radius:12px;padding:8px;font-size:13px}
 #carryExpiry91[hidden],#carryError91[hidden],#carrySettingsHint91[hidden]{display:none!important}
+
+/* V5.92 – paginated A4 report preview, not a second summary. */
+#mobileReport .mobile-period-nav[hidden]{display:none!important}
+#mobileReport .mobile-report-scroll{overflow:auto;padding:10px 8px calc(22px + env(safe-area-inset-bottom));background:#e9edf2;touch-action:pan-x pan-y}
+#mobileReport .pdf-tools92{display:flex;align-items:center;gap:8px;font-size:11px;color:#465363;margin:0 2px 10px;min-height:44px}
+#pdfPreviewStatus92{flex:1}
+#pdfZoom92{width:84px;min-width:60px;margin:0;accent-color:var(--blue)}
+#mobileReportContent{width:100%;margin:0 auto}
+.pdf-page92{background:white;margin:0 auto 12px;box-shadow:0 2px 9px #0002;break-inside:avoid}
+.pdf-page92 svg{display:block;width:100%;height:auto;max-width:none;overflow:hidden}
+.pdf-error92{background:white;padding:16px;border-radius:12px;line-height:1.5;color:#8a3520}
+@media print{
+ body.pdf-printing92{height:auto!important;overflow:visible!important}
+ body.pdf-printing92 .print-preview,body.pdf-printing92 .print-preview-scroll{height:auto!important;overflow:visible!important;margin:0!important;padding:0!important}
+ body.pdf-printing92 .pdf-print92{margin:0!important;padding:0!important;width:100%!important;max-width:none!important}
+ body.pdf-printing92 .pdf-page92{margin:0!important;padding:0!important;box-shadow:none!important;break-after:page;page-break-after:always}
+ body.pdf-printing92 .pdf-page92:last-child{break-after:auto;page-break-after:auto}
+}

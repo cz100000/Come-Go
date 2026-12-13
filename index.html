@@ -7,12 +7,13 @@
 <meta content="#f7f8fb" name="theme-color"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/>
 <meta content="default" name="apple-mobile-web-app-status-bar-style"/>
-<meta content="Arbeitszeit 5.91" name="apple-mobile-web-app-title"/>
-<link href="manifest.webmanifest?v=5.91" rel="manifest"/>
+<meta content="Arbeitszeit 5.92" name="apple-mobile-web-app-title"/>
+<link href="manifest.webmanifest?v=5.92" rel="manifest"/>
 <link href="icon-v584-180.png" rel="apple-touch-icon" sizes="180x180"/>
 <link href="icon-v584-192.png" rel="icon" sizes="192x192" type="image/png"/>
-<title>Arbeitszeit PWA · Version 5.91</title>
-<link href="./app.css?v=5.91" rel="stylesheet"/>
+<title>Arbeitszeit PWA · Version 5.92</title>
+<link href="./app.css?v=5.92" rel="stylesheet"/>
+<style id="pdfPageStyle92"></style>
 </head>
 <body class="today-fixed">
 <main class="app">
@@ -341,8 +342,8 @@
 </div>
 </header>
 <div class="mobile-report-scroll">
-<div class="mobile-period-nav"><button aria-label="Vorheriger Zeitraum" id="mobileReportPrev" type="button">‹</button><strong id="mobileReportPeriod"></strong><button aria-label="Nächster Zeitraum" id="mobileReportNext" type="button">›</button></div>
-<div id="mobileReportContent"></div><div class="mobile-report-bottom"><button id="mobileReportBrowser" class="secondary-btn" type="button">A4-Druckvorschau</button></div>
+<div class="mobile-period-nav" hidden><button aria-label="Vorheriger Zeitraum" id="mobileReportPrev" type="button">‹</button><strong id="mobileReportPeriod"></strong><button aria-label="Nächster Zeitraum" id="mobileReportNext" type="button">›</button></div>
+<div class="pdf-tools92"><span id="pdfPreviewStatus92" aria-live="polite"></span><label for="pdfZoom92">Zoom</label><input id="pdfZoom92" type="range" min="100" max="300" step="25" value="100" oninput="zoomPdf92(this.value)" aria-label="Dokument vergrößern"/></div><div id="mobileReportContent"></div>
 </div>
 </section>
 <section aria-hidden="true" class="print-preview" id="printPreview">
@@ -382,8 +383,8 @@
 <div class="modal" id="missingBookingModal" role="dialog" aria-modal="true" aria-labelledby="missingBookingTitle"><div class="sheet unified-card-shell"><div class="unified-card-head"><span class="unified-card-head-spacer"></span><div class="unified-card-title-wrap"><h2 id="missingBookingTitle">Buchung ergänzen</h2><div class="unified-card-context" id="missingBookingContext"></div></div><button type="button" class="close-btn" data-close="missingBookingModal" aria-label="Schließen">×</button></div><div class="unified-card-body"><p id="missingBookingExisting"></p><div class="field" id="missingInField"><label for="missingIn">Kommen – tatsächlich</label><input id="missingIn" type="time"></div><div class="field"><label for="missingOut">Gehen – tatsächlich</label><input id="missingOut" type="time"></div><small>Die dokumentierte Uhrzeit wird nach der bestehenden 5-Minuten-Regel berechnet. Keine Zeit wird automatisch vorgeschlagen.</small><p class="unified-inline-error" id="missingBookingError" role="alert" hidden></p></div><div class="unified-card-footer"><button type="button" class="cancel" data-close="missingBookingModal">Abbrechen</button><button type="button" class="save" id="saveMissingBooking">Speichern</button></div></div></div>
 <div class="modal" id="shadowModal" role="dialog" aria-modal="true" aria-labelledby="shadowTitle"><div class="sheet unified-card-shell"><div class="unified-card-head"><span class="unified-card-head-spacer"></span><div class="unified-card-title-wrap"><h2 id="shadowTitle">Mindestpausenvergleich</h2><div class="unified-card-context">Unverbindliche Schattenrechnung</div></div><button type="button" class="close-btn" data-close="shadowModal" aria-label="Schließen">×</button></div><div class="unified-card-body"><div class="field"><label for="shadowPeriod">Zeitraum</label><select id="shadowPeriod"><option value="all">Gesamte Beschäftigungsdauer</option><option value="day">Tag</option><option value="week">Woche</option><option value="month">Monat</option><option value="year">Jahr</option></select></div><div class="field" id="shadowDateField" hidden><label for="shadowDate">Bezugsdatum</label><input id="shadowDate" type="date" min="2022-11-01"></div><div id="shadowResults"></div><p class="shadow-disclaimer">Die dokumentierte Nettoarbeitszeit bestimmt die Vergleichsstufe (über 6 h: 30 Min., über 9 h: 45 Min.). Bereits erfasste Pausen werden angerechnet. Historische Zeiten und reguläre Berichte bleiben unverändert. Pausenlage und Mindestabschnitte sind nicht vollständig rekonstruierbar; kein Nachweis gesetzlicher Pauseneinhaltung. Offene Tage werden nicht hypothetisch gekürzt. Tageswerte unter „Heute“ können vorläufig sein.</p></div><div class="unified-card-footer"><button class="cancel" data-close="shadowModal" type="button">Schließen</button><button class="save" id="shadowPdf" type="button">PDF teilen</button></div></div></div>
 <script src="./imported-data.js"></script>
-<script src="./private-seed.js?v=5.91"></script>
-<script src="./app.js?v=5.91"></script>
-<script src="./reporting.js?v=5.91"></script>
+<script src="./private-seed.js?v=5.92"></script>
+<script src="./app.js?v=5.92"></script>
+<script src="./reporting.js?v=5.92"></script>
 </body>
 </html>

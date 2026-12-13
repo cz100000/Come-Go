@@ -59,38 +59,61 @@ function dayReport(k){openMobileReportFor('day',k)}
 function monthReport(y,m){openMobileReportFor('month',y+'-'+pad(m+1))}
 function yearReport(y){openMobileReportFor('year',String(y))}
 function vacationReport(y){openMobileReportFor('vacation',String(y))}
-function reportTiles(metrics){return metrics.map(([label,value])=>'<div class="report-tile"><span>'+esc(label)+'</span><b class="'+(String(value).startsWith('+')?'green':String(value).startsWith('-')?'red':'')+'">'+esc(value)+'</b></div>').join('')}
-function mobileReportSection(s){
- const rows=s.rows.length?s.rows.map(row=>{
-  if(s.columns.length===1)return '<div class="report-note">'+esc(row[0])+'</div>';
-  if(s.title==='Prüfhinweise')return '<div class="report-note"><b>'+esc(row[0])+'</b><p>'+esc(row[1])+'</p></div>';
-  const labels=s.columns.map(c=>c.label),headline=s.title==='Buchungen'?row[1]+' '+row[0]:row[0],keyIndex=labels.includes('Diff.')?labels.indexOf('Diff.'):labels.includes('Tage')?labels.indexOf('Tage'):labels.includes('Dokumentiert')?labels.indexOf('Dokumentiert'):-1;
-  const subtitle=labels.includes('Status / Abwesenheit')?row[labels.indexOf('Status / Abwesenheit')]:labels.includes('Status')?row[labels.indexOf('Status')]:'';
-  const cells=labels.map((label,i)=>'<div class="report-row-field"><dt>'+esc(label)+'</dt><dd>'+esc(row[i]||'–')+'</dd></div>').join('');
-  return '<details class="report-detail-card"><summary><span><b>'+esc(headline)+'</b>'+(subtitle?'<small>'+esc(subtitle)+'</small>':'')+'</span>'+(keyIndex>=0?'<strong class="'+(String(row[keyIndex]).startsWith('-')?'red':String(row[keyIndex]).startsWith('+')?'green':'')+'">'+esc(row[keyIndex])+'</strong>':'')+'<i aria-hidden="true">›</i></summary><dl>'+cells+'</dl></details>';
- }).join(''):'<p class="report-note">Keine Einträge vorhanden.</p>';
- return '<section class="mobile-report-section-card"><h3 class="mobile-report-heading">'+esc(s.title)+'</h3>'+rows+'</section>';
-}
 function currentMobilePresentation(){
  const y=uiState.mobileReportYear,m=uiState.mobileReportMonth,t=uiState.mobileReportType,k=uiState.mobileReportDate;
  return reportPresentation(t==='day'?buildDayReportModel(k):t==='week'?buildWeekReportModel(k,uiState.mobileWeekMonth||null):t==='month'?buildMonthReportModel(y,m):t==='vacation'?buildVacationReportModel(y):t==='overall'?buildOverallReportModel():buildYearReportModel(y));
 }
-function mobileReportHtml(p){
- const priority={day:['Nettoarbeitszeit','Sollzeit','Tagesdifferenz','Angerechnete manuelle Pause'],week:['Nettozeit','Sollzeit',p.metrics.some(m=>m[0]==='Veränderung im Abschnitt')?'Veränderung im Abschnitt':'Veränderung in der Woche','Angerechnete manuelle Pause'],month:['Nettozeit','Sollzeit','Veränderung im Monat','Angerechnete manuelle Pause'],year:['Nettoarbeitszeit Jahr','Sollzeit Jahr','Veränderung im Jahr','Urlaub verbleibend'],overall:['Nettoarbeitszeit','Sollzeit','Gesamtdifferenz','Angerechnete manuelle Pause'],vacation:['Jahresanspruch','Genommen','Geplant','Verbleibend']}[p.kind]||[];
- const main=priority.map(k=>p.metrics.find(m=>m[0]===k)).filter(Boolean),rest=p.metrics.filter(m=>!priority.includes(m[0]));
- return '<div class="mobile-report-hero card"><span>'+esc(p.closingLabel)+'</span><strong class="'+(p.closingValue.startsWith('-')?'red':p.kind==='vacation'?'available-value':'green')+'">'+esc(p.closingValue)+'</strong><small>'+esc(p.subtitle)+'</small></div><div class="report-tiles">'+reportTiles(main)+'</div><details class="report-detail-card report-all-metrics"><summary><b>Weitere Kennzahlen</b><i aria-hidden="true">›</i></summary><dl>'+rest.map(([label,value])=>'<div class="report-row-field"><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl></details>'+p.sections.map(mobileReportSection).join('');
+/* V5.92: A4 preview and file share use the identical paginated drawing commands. */
+function mobileReportHtml(pages){
+ return pages.map((page,i)=>'<div class="pdf-page92" aria-label="Seite '+(i+1)+' von '+pages.length+'"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+page.width+' '+page.height+'" role="img" aria-label="Seite '+(i+1)+'" style="aspect-ratio:'+page.width+'/'+page.height+'"><rect width="100%" height="100%" fill="white"/>'+page.preview+'</svg></div>').join('');
+}
+function clearPdfPreview92(){
+ uiState.mobilePdf92=null;uiState.mobilePages92=null;
+ $('mobileReportContent').replaceChildren();$('mobileReportContent').style.width='';
+ $('pdfZoom92').value='100';$('pdfPageStyle92').textContent='';
 }
 function renderMobileReport(){
- const p=currentMobilePresentation(),month=p.kind==='month',y=uiState.mobileReportYear,m=uiState.mobileReportMonth,k=uiState.mobileReportDate,now=new Date(),dateKind=p.kind==='day'||p.kind==='week';
- uiState.mobilePresentation=p;$('mobileReportTitle').textContent={day:'Tagesbericht',week:'Wochenbericht',month:'Monatsbericht',year:'Jahresbericht',vacation:'Urlaubsbericht',overall:'Gesamtbericht'}[p.kind];
- $('mobileReportPeriod').textContent=dateKind?(p.kind==='day'?formatDate(k,{day:'2-digit',month:'2-digit',year:'numeric'}):p.subtitle):month?new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric'}).format(new Date(y,m,1)):String(y);
- $('mobileReportPrev').disabled=dateKind?k<=(p.kind==='week'?dateKey(weekStart(TRACKING_START_DATE)):TRACKING_START_DATE):month?`${y}-${pad(m+1)}`<=TRACKING_START_DATE.slice(0,7):y<=earliestYear();
- $('mobileReportNext').disabled=dateKind?k>=(p.kind==='week'?dateKey(weekStart(todayKey())):todayKey()):month?y===now.getFullYear()&&m===now.getMonth():y>=(p.kind==='vacation'?Math.max(...vacationYearOptions()):now.getFullYear());
- if(p.kind==='week'&&uiState.mobileWeekMonth){$('mobileReportTitle').textContent='Wochenabschnitt';$('mobileReportPrev').disabled=true;$('mobileReportNext').disabled=true;}
- if(p.kind==='overall'){$('mobileReportPeriod').textContent=p.subtitle;$('mobileReportPrev').disabled=true;$('mobileReportNext').disabled=true;}
- $('mobileReportContent').innerHTML=mobileReportHtml(p);
+ clearPdfPreview92();
+ const p=currentMobilePresentation();uiState.mobilePresentation=p;
+ $('mobileReportTitle').textContent=p.title;
+ $('mobileReportPeriod').textContent=p.subtitle;
+ $('mobileReportPrev').disabled=true;$('mobileReportNext').disabled=true;
+ $('pdfPreviewStatus92').textContent='';$('pdfZoom92').disabled=true;
+ try{
+  const pages=pdfReportPages(p,true);
+  uiState.mobilePages92=pages;uiState.mobilePdf92=reportPdfFile(p,pages);
+  $('mobileReportContent').innerHTML=mobileReportHtml(pages);
+  $('pdfPreviewStatus92').textContent=pages.length+' '+(pages.length===1?'Seite':'Seiten')+' · DIN A4 · '+(pages[0].width<pages[0].height?'Hochformat':'Querformat');
+  $('pdfZoom92').disabled=false;
+ }catch(e){
+  $('mobileReportContent').innerHTML='<div class="pdf-error92" role="alert">'+esc(e?.message||'PDF-Vorschau konnte nicht erstellt werden.')+'</div>';
+  $('pdfPreviewStatus92').textContent='PDF nicht verfügbar · Browser-Druck als Alternative';
+ }
 }
-function printMobileReport(){showReportPresentation(uiState.mobilePresentation||currentMobilePresentation());window.print()}
+function zoomPdf92(value){
+ $('mobileReportContent').style.width=Number(value)+'%';
+ $('pdfZoom92').setAttribute('aria-valuetext',value+' Prozent');
+}
+async function sharePdf92(file){
+ if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
+  try{await navigator.share({files:[file]});return true}catch(e){if(e?.name==='AbortError')return true}
+ }
+ return false;
+}
+async function printMobileReport(){
+ const p=uiState.mobilePresentation,pages=uiState.mobilePages92,file=uiState.mobilePdf92;
+ if(!p)return;
+ if(!pages||!file){closeMobileReport();showReportPresentation(p);window.print();return}
+ // iOS uses the system PDF share sheet, which includes the native print action.
+ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(ios&&await sharePdf92(file))return;
+ const portrait=pages[0].width<pages[0].height,report=$('printReport');
+ report.className='print-report pdf-print92';
+ report.innerHTML=mobileReportHtml(pages);
+ $('pdfPageStyle92').textContent='@media print{@page{size:A4 '+(portrait?'portrait':'landscape')+';margin:0}}';
+ document.body.classList.add('pdf-printing92');
+ try{window.print()}finally{document.body.classList.remove('pdf-printing92')}
+}
 
 function pdfWrapFull(value,width,size){
  const lines=[];for(const paragraph of String(value??'').replace(/\r\n?/g,'\n').replace(/\t/g,' ').split('\n')){
@@ -107,41 +130,56 @@ function pdfAssertSupported(p){
  for(const s of strings)for(const ch of String(s??''))if((pdfWinAnsiByte(ch)===63&&ch!=='?')||(ch.charCodeAt(0)<32&&!/[\r\n\t]/.test(ch)))throw Error('Dieser Bericht enthält Zeichen außerhalb der PDF-Schrift. Bitte „Browser-Druck“ verwenden, damit keine Zeichen verloren gehen.');
 }
 
-function pdfReportPages(p){
+function pdfReportPages(p,preview=false){
  pdfAssertSupported(p);
  const portrait=p.kind==='day'||p.kind==='shadow',pageW=portrait?595.28:841.89,pageH=portrait?841.89:595.28,margin=34,tableW=pageW-2*margin,bottom=48,streams=[];
  const created=new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short'}).format(new Date(p.createdAt));
- let cmd,y,page=0;
- function finish(){if(cmd)streams.push({content:cmd.join('\n'),width:pageW,height:pageH})}
+ let cmd,svg,y,page=0;
+ const grayColor=g=>'rgb('+[0,1,2].map(()=>Math.round(g*255)).join(',')+')';
+ function drawText(c,value,x,y,size=9,bold=false,align='left'){
+  pdfText(c,value,x,y,size,bold,align);
+  if(!preview)return;
+  const t=String(value??'').replace(/[\r\n\t]+/g,' '),w=pdfTextWidth(t,size,bold),tx=align==='right'?x-w:align==='center'?x-w/2:x;
+  if(t)svg.push('<text x="'+tx.toFixed(2)+'" y="'+(pageH-y).toFixed(2)+'" font-family="Helvetica,Arial,sans-serif" font-size="'+size+'" font-weight="'+(bold?'700':'400')+'" fill="#000" xml:space="preserve"'+(w>0?' textLength="'+w.toFixed(2)+'" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(t)+'</text>');
+ }
+ function drawLine(c,x1,y1,x2,y2,gray=.78,width=.6){
+  pdfLine(c,x1,y1,x2,y2,gray,width);
+  if(preview)svg.push('<line x1="'+x1+'" y1="'+(pageH-y1)+'" x2="'+x2+'" y2="'+(pageH-y2)+'" stroke="'+grayColor(gray)+'" stroke-width="'+width+'"/>');
+ }
+ function drawRect(c,x,y,w,h,gray=.94){
+  pdfFillRect(c,x,y,w,h,gray);
+  if(preview)svg.push('<rect x="'+x+'" y="'+(pageH-y-h)+'" width="'+w+'" height="'+h+'" fill="'+grayColor(gray)+'"/>');
+ }
+ function finish(){if(cmd)streams.push({content:cmd.join('\n'),width:pageW,height:pageH,...(preview?{preview:svg.join('')}:{})})}
  function start(){
-  finish();cmd=[];page++;y=pageH-34;
-  for(const line of pdfWrapFull(p.employeeName,tableW-120,14)){pdfText(cmd,line,margin,y,14,true);y-=17}
-  pdfText(cmd,`Erstellt: ${created}`,pageW-margin,pageH-34,8,false,'right');pdfText(cmd,`Seite ${page}`,pageW-margin,pageH-47,8,false,'right');
-  y=Math.min(y,pageH-55);for(const line of pdfWrapFull(p.title,tableW,12)){pdfText(cmd,line,margin,y,12,true);y-=15}
-  for(const line of pdfWrapFull(p.subtitle,tableW,8.5)){pdfText(cmd,line,margin,y,8.5);y-=12}
-  pdfLine(cmd,margin,y,pageW-margin,y,.35,1.25);y-=16;pdfLine(cmd,margin,32,pageW-margin,32,.85,.5);pdfText(cmd,`App-Version ${APP_VERSION} · Seite ${page} · ${created}`,margin,20,8);
+  finish();cmd=[];svg=[];page++;y=pageH-34;
+  for(const line of pdfWrapFull(p.employeeName,tableW-120,14)){drawText(cmd,line,margin,y,14,true);y-=17}
+  drawText(cmd,`Erstellt: ${created}`,pageW-margin,pageH-34,8,false,'right');drawText(cmd,`Seite ${page}`,pageW-margin,pageH-47,8,false,'right');
+  y=Math.min(y,pageH-55);for(const line of pdfWrapFull(p.title,tableW,12)){drawText(cmd,line,margin,y,12,true);y-=15}
+  for(const line of pdfWrapFull(p.subtitle,tableW,8.5)){drawText(cmd,line,margin,y,8.5);y-=12}
+  drawLine(cmd,margin,y,pageW-margin,y,.35,1.25);y-=16;drawLine(cmd,margin,32,pageW-margin,32,.85,.5);drawText(cmd,`App-Version ${APP_VERSION} · Seite ${page} · ${created}`,margin,20,8);
  }
  start();
  const heroLines=pdfWrapFull(p.closingLabel,tableW-160,10),heroH=Math.max(48,heroLines.length*13+22);if(y-bottom<heroH+15)start();
- pdfFillRect(cmd,margin,y-heroH,tableW,heroH,.945);pdfFillRect(cmd,margin,y-heroH,3,heroH,.32);
- heroLines.forEach((v,i)=>pdfText(cmd,v,margin+13,y-17-i*13,10));pdfText(cmd,p.closingValue,pageW-margin-12,y-30,22,true,'right');y-=heroH+13;
+ drawRect(cmd,margin,y-heroH,tableW,heroH,.945);drawRect(cmd,margin,y-heroH,3,heroH,.32);
+ heroLines.forEach((v,i)=>drawText(cmd,v,margin+13,y-17-i*13,10));drawText(cmd,p.closingValue,pageW-margin-12,y-30,22,true,'right');y-=heroH+13;
  const half=(tableW-10)/2;let metricIndex=0;
- const drawMetricHeading=()=>{pdfText(cmd,'Kennzahlen',margin,y-12,11,true);y-=19};drawMetricHeading();
+ const drawMetricHeading=()=>{drawText(cmd,'Kennzahlen',margin,y-12,11,true);y-=19};drawMetricHeading();
  while(metricIndex<p.metrics.length){
   const pair=p.metrics.slice(metricIndex,metricIndex+2).map(([label,value])=>({label:pdfWrapFull(label,half-20,9),value:pdfWrapFull(value,half-20,12)}));
   const rowH=Math.max(...pair.map(v=>v.label.length*11+v.value.length*14+15));
   if(y-bottom<rowH+8){start();drawMetricHeading()}
   if(rowH>pageH-150)throw Error('Kennzahl passt nicht auf eine PDF-Seite.');
-  pair.forEach((v,i)=>{const x=margin+i*(half+10);pdfFillRect(cmd,x,y-rowH,half,rowH,.968);v.label.forEach((l,j)=>pdfText(cmd,l,x+10,y-13-j*11,9));v.value.forEach((l,j)=>pdfText(cmd,l,x+10,y-13-v.label.length*11-j*14,12,true))});y-=rowH+5;metricIndex+=2;
+  pair.forEach((v,i)=>{const x=margin+i*(half+10);drawRect(cmd,x,y-rowH,half,rowH,.968);v.label.forEach((l,j)=>drawText(cmd,l,x+10,y-13-j*11,9));v.value.forEach((l,j)=>drawText(cmd,l,x+10,y-13-v.label.length*11-j*14,12,true))});y-=rowH+5;metricIndex+=2;
  }y-=8;
  const sections=p.sections;
  for(const s of sections){
   const total=s.columns.reduce((n,c)=>n+c.width,0),cols=s.columns.map(c=>({...c,width:c.width*tableW/total}));
   const font=cols.length>=10?8.2:9,lineH=font+3.3;const headerLines=cols.map(c=>pdfWrapFull(c.label,c.width-12,font)),hh=Math.max(...headerLines.map(l=>l.length))*lineH+10;
   const drawHeader=()=>{
-   pdfText(cmd,s.title,margin,y-11,11,true);y-=19;pdfFillRect(cmd,margin,y-hh,tableW,hh,.91);let x=margin;
-   cols.forEach((col,i)=>{headerLines[i].forEach((line,j)=>pdfText(cmd,line,x+5,y-13-j*lineH,font,true));x+=col.width});
-   pdfLine(cmd,margin,y-hh,pageW-margin,y-hh,.65,.65);y-=hh;
+   drawText(cmd,s.title,margin,y-11,11,true);y-=19;drawRect(cmd,margin,y-hh,tableW,hh,.91);let x=margin;
+   cols.forEach((col,i)=>{headerLines[i].forEach((line,j)=>drawText(cmd,line,x+5,y-13-j*lineH,font,true));x+=col.width});
+   drawLine(cmd,margin,y-hh,pageW-margin,y-hh,.65,.65);y-=hh;
   };
   if(y-bottom<hh+45)start();drawHeader();
   const rows=s.rows.length?s.rows:[['Keine Einträge vorhanden.']];
@@ -149,18 +187,18 @@ function pdfReportPages(p){
    const lines=cols.map((col,i)=>pdfWrapFull(row[i]??'',col.width-12,font)),totalLines=Math.max(...lines.map(l=>l.length));let offset=0;if(y-bottom<totalLines*lineH+10&&totalLines*lineH+10<pageH-160){start();drawHeader()}
    while(offset<totalLines){
     let fit=Math.floor((y-bottom-10)/lineH);if(fit<1){start();drawHeader();fit=Math.floor((y-bottom-10)/lineH)}if(fit<1)throw Error('PDF-Seitenlayout zu klein.');
-    const count=Math.min(fit,totalLines-offset),height=count*lineH+10;let x=margin;if(rowIndex%2===1)pdfFillRect(cmd,margin,y-height,tableW,height,.975);
-    cols.forEach((col,i)=>{lines[i].slice(offset,offset+count).forEach((line,j)=>pdfText(cmd,line,col.align==='right'?x+col.width-6:x+6,y-13-j*lineH,font,false,col.align==='right'?'right':'left'));x+=col.width});
-    pdfLine(cmd,margin,y-height,pageW-margin,y-height,.87,.4);y-=height;offset+=count;
+    const count=Math.min(fit,totalLines-offset),height=count*lineH+10;let x=margin;if(rowIndex%2===1)drawRect(cmd,margin,y-height,tableW,height,.975);
+    cols.forEach((col,i)=>{lines[i].slice(offset,offset+count).forEach((line,j)=>drawText(cmd,line,col.align==='right'?x+col.width-6:x+6,y-13-j*lineH,font,false,col.align==='right'?'right':'left'));x+=col.width});
+    drawLine(cmd,margin,y-height,pageW-margin,y-height,.87,.4);y-=height;offset+=count;
    }
   }y-=14;
  }
- if(p.signature){if(y-bottom<54)start();const sy=y-27;pdfLine(cmd,margin,sy,margin+190,sy,.35,.7);pdfLine(cmd,pageW-margin-190,sy,pageW-margin,sy,.35,.7);pdfText(cmd,'Datum / Unterschrift Mitarbeiter',margin,sy-13,7.5);pdfText(cmd,'Datum / Bestätigung',pageW-margin-190,sy-13,7.5)}
+ if(p.signature){if(y-bottom<54)start();const sy=y-27;drawLine(cmd,margin,sy,margin+190,sy,.35,.7);drawLine(cmd,pageW-margin-190,sy,pageW-margin,sy,.35,.7);drawText(cmd,'Datum / Unterschrift Mitarbeiter',margin,sy-13,7.5);drawText(cmd,'Datum / Bestätigung',pageW-margin-190,sy-13,7.5)}
  finish();return streams;
 }
 
-function reportPdfFile(p){
- const blob=pdfBuildDocument(pdfReportPages(p)),period=p.periodLabel.replace(/[^0-9A-Za-zäöüÄÖÜß.-]+/g,'_');
+function reportPdfFile(p,pages=null){
+ const blob=pdfBuildDocument(pages||pdfReportPages(p)),period=p.periodLabel.replace(/[^0-9A-Za-zäöüÄÖÜß.-]+/g,'_');
  return new File([blob],`Arbeitszeit_${p.kind==='day'?'Tag':p.kind==='week'?'Woche':p.kind==='month'?'Monat':p.kind==='vacation'?'Urlaub':p.kind==='overall'?'Gesamt':'Jahr'}_${period}.pdf`,{type:'application/pdf'});
 }
 
@@ -181,4 +219,4 @@ async function shareReportPresentation(p){
 
 function printCurrentReport(){return shareReportPresentation(uiState.printPresentation)}
 
-function shareMobileReportPdf(){return shareReportPresentation(uiState.mobilePresentation||currentMobilePresentation())}
+async function shareMobileReportPdf(){const file=uiState.mobilePdf92;if(!file){const p=uiState.mobilePresentation;closeMobileReport();if(p)showReportPresentation(p);return}if(!await sharePdf92(file))downloadBlob(file.name,file)}

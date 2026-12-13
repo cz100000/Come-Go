@@ -4,7 +4,7 @@ const STORAGE_BACKUP_KEYS=[1,2,3].map(n=>`${STORAGE_KEY}-backup-${n}`);
 const STORAGE_CORRUPT_KEY=STORAGE_KEY+'-corrupt';
 const BACKUP_FORMAT='arbeitszeit-pwa-backup';
 const TRACKING_START_DATE='2022-11-01';
-const APP_VERSION='5.91';
+const APP_VERSION='5.92';
 const BASE_TARGET_MINUTES=468;
 const CURRENT_SCHEMA=14;
 const IMPORT_DATA_VERSION=5;
@@ -1214,7 +1214,7 @@ parts.push(pdfBytes(xref));return new Blob(parts,{type:'application/pdf'})
 }
 
 function reportDiffClass(v){return v<0?'red':v>0?'green':''}
-function closeMobileReport(){$('mobileReport').classList.remove('open');$('mobileReport').setAttribute('aria-hidden','true');document.body.classList.remove('preview-open')}
+function closeMobileReport(){$('mobileReport').classList.remove('open');$('mobileReport').setAttribute('aria-hidden','true');document.body.classList.remove('preview-open');clearPdfPreview92()}
 
 function reportShell(title,subtitle,summary,table,type='day'){
 const name=state.settings.employeeName||'Arbeitszeitnachweis',created=new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short'}).format(new Date()),periodText=String(subtitle||'').replace(/^Zeitraum:\s*/,''),signature=state.settings.reportSignature===false?'':`<div class="signatures"><div>Datum / Unterschrift Mitarbeiter</div><div>Datum / Bestätigung</div></div>`;
@@ -1246,7 +1246,7 @@ $('headerWeekendToggle')?.addEventListener('change',event=>{state.settings.showW
 $('cancelCommentBtn').addEventListener('click',cancelCommentEditor);$('applyCommentBtn').addEventListener('click',applyCommentEditor);
 $('saveSingleEntry').addEventListener('click',saveSingleEntry);$('deleteSingleEntry').addEventListener('click',deleteSingleEntry);$('openFullDayFromEntry').addEventListener('click',openFullDayFromSingleEntry);$('singleEntryActual').addEventListener('input',event=>{$('singleEntryLogged').value=roundLogged(event.target.value,$('singleEntryType').value)});$('singleEntryType').addEventListener('change',()=>{if($('singleEntryActual').value)$('singleEntryLogged').value=roundLogged($('singleEntryActual').value,$('singleEntryType').value)});
 $('dayReportBtn').addEventListener('click',()=>{const k=$('reportDay').value||todayKey();if(k>todayKey()){$('reportDay').value=todayKey();showToast('Tagesberichte sind nur bis heute möglich');return}dayReport(k)});
-$('monthReportBtn').addEventListener('click',()=>openMobileReport('month'));$('timesContextReport').addEventListener('click',openContextReport);$('periodPickerClose87').addEventListener('click',()=>closeModal('periodPickerModal87'));$('periodApply87').addEventListener('click',applyPeriod87);$('periodDayApply87').addEventListener('click',jumpDay87);$('accountOpen86').addEventListener('click',openAccount86);$('accountBack86').addEventListener('click',closeAccount86);$('timesJumpDate').addEventListener('change',e=>openTimesDate(e.target.value));$('chartOpenPeriod').addEventListener('click',openChartPeriod);$('mobileReportBrowser').addEventListener('click',()=>showReportPresentation(uiState.mobilePresentation||currentMobilePresentation()));$('vacationAddNew').addEventListener('click',()=>{const y=Number($('vacationYear').value)||new Date().getFullYear();openNewAbsence('vacation',y===new Date().getFullYear()?todayKey():y===earliestYear()?TRACKING_START_DATE:y+'-01-01')});
+$('monthReportBtn').addEventListener('click',()=>openMobileReport('month'));$('timesContextReport').addEventListener('click',openContextReport);$('periodPickerClose87').addEventListener('click',()=>closeModal('periodPickerModal87'));$('periodApply87').addEventListener('click',applyPeriod87);$('periodDayApply87').addEventListener('click',jumpDay87);$('accountOpen86').addEventListener('click',openAccount86);$('accountBack86').addEventListener('click',closeAccount86);$('timesJumpDate').addEventListener('change',e=>openTimesDate(e.target.value));$('chartOpenPeriod').addEventListener('click',openChartPeriod);$('vacationAddNew').addEventListener('click',()=>{const y=Number($('vacationYear').value)||new Date().getFullYear();openNewAbsence('vacation',y===new Date().getFullYear()?todayKey():y===earliestYear()?TRACKING_START_DATE:y+'-01-01')});
 $('yearReportBtn').addEventListener('click',()=>openMobileReport('year'));
 $('chartMonthMode').addEventListener('click',()=>setChartMode('month'));$('chartYearMode').addEventListener('click',()=>setChartMode('year'));$('chartHistoryMode').addEventListener('click',()=>setChartMode('history'));$('chartYear').addEventListener('change',()=>{uiState.chartSelection=null;renderOvertimeChart()});
 $('closeMobileReport').addEventListener('click',closeMobileReport);$('mobileReportPrev').addEventListener('click',()=>shiftMobileReport(-1));$('mobileReportNext').addEventListener('click',()=>shiftMobileReport(1));$('mobileReportPrint').addEventListener('click',printMobileReport);$('mobileReportShare').addEventListener('click',shareMobileReportPdf);$('closePrintPreview').addEventListener('click',closePrintPreview);$('printReportBtn').addEventListener('click',printCurrentReport);$('printBrowserBtn').addEventListener('click',()=>window.print());
