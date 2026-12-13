@@ -4,7 +4,7 @@ const STORAGE_BACKUP_KEYS=[1,2,3].map(n=>`${STORAGE_KEY}-backup-${n}`);
 const STORAGE_CORRUPT_KEY=STORAGE_KEY+'-corrupt';
 const BACKUP_FORMAT='arbeitszeit-pwa-backup';
 const TRACKING_START_DATE='2022-11-01';
-const APP_VERSION='5.90';
+const APP_VERSION='5.91';
 const BASE_TARGET_MINUTES=468;
 const CURRENT_SCHEMA=14;
 const IMPORT_DATA_VERSION=5;
@@ -448,6 +448,7 @@ function updateCountdown({allowCelebrate=true}={}){
   renderTodayWidget(allowCelebrate);
 }
 function updateClock(){
+ rolloverTick91();
  if(lastIssueIndicatorDate!==todayKey())renderWorkdayIssueIndicators();
 const dateEl=$('todayDateShort');if(dateEl)dateEl.textContent=new Intl.DateTimeFormat('de-DE',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}).format(new Date());
 if(document.body.classList.contains('today-fixed')){updateTodayPunchState();updateCountdown();updateLiveDaySaldo()}
@@ -857,7 +858,7 @@ return{...summary,plannedVacationDays,kind:'month',year:y,month:m,start,end,cuto
 }
 function yearResult(y){
 const summary=yearSummary(y),vacation=vacationResultForYear(y),months=Array.from({length:12},(_,m)=>monthResult(y,m,vacation));
-return{...summary,kind:'year',year:y,start:`${y}-01-01`,end:`${y}-12-31`,cutoff:summary.cutoff,openingBalance:summary.opening,targetMinutes:summary.target,workedMinutes:summary.net,pauseMinutes:summary.pause,annualDelta:summary.diff,closingBalance:summary.closing,vacationEntitlement:vacation.ent.days,vacationCarryover:vacation.ent.carryover,vacationAvailable:vacation.total,vacationTaken:vacation.taken,vacationPlanned:vacation.planned,vacationUsed:vacation.used,vacationRemaining:vacation.totalRemaining,sickDays:summary.sick,timeOffDays:summary.timeOff||0,otherAbsenceDays:summary.other,incompleteDays:summary.incomplete,missingDays:summary.missing,months,issues:reportIssuesForRange(`${y}-01-01`,summary.cutoff),summary,vacation};
+return{...summary,kind:'year',year:y,start:`${y}-01-01`,end:`${y}-12-31`,cutoff:summary.cutoff,openingBalance:summary.opening,targetMinutes:summary.target,workedMinutes:summary.net,pauseMinutes:summary.pause,annualDelta:summary.diff,closingBalance:summary.closing,vacationEntitlement:vacation.ent.days,vacationCarryover:vacation.ent.carryover,vacationAvailable:vacation.total,vacationTaken:vacation.taken,vacationPlanned:vacation.planned,vacationUsed:vacation.used,vacationRemaining:vacation.totalRemaining,vacationUnavailable:vacation.unavailableCarry||0,sickDays:summary.sick,timeOffDays:summary.timeOff||0,otherAbsenceDays:summary.other,incompleteDays:summary.incomplete,missingDays:summary.missing,months,issues:reportIssuesForRange(`${y}-01-01`,summary.cutoff),summary,vacation};
 }
 function rangeResult(from,to){
  const cutoff=todayKey(),start=from<TRACKING_START_DATE?TRACKING_START_DATE:from,end=endMin(to,cutoff),sum=aggregateLedgerRange86(start,end);
@@ -897,7 +898,7 @@ for(let y=Number(TRACKING_START_DATE.slice(0,4));y<=new Date().getFullYear();y++
  for(let m=0;m<11;m++)if(!sameReportNumber(yr.months[m].closingBalance,yr.months[m+1].openingBalance))fail(`Monatskette ${m+1}/${m+2} unterbrochen`);
  for(const mr of yr.months)if(!sameReportNumber(mr.openingBalance+mr.periodDelta,mr.closingBalance))fail(`Monatsidentität ${mr.month+1} fehlerhaft`);
  if(!sameReportNumber(yr.vacationAvailable,yr.vacationEntitlement+yr.vacationCarryover))fail('Urlaub verfügbar != Anspruch + Übertrag');
- if(!sameReportNumber(yr.vacationRemaining,yr.vacationAvailable-yr.vacationTaken-yr.vacationPlanned))fail('Urlaub verbleibend fehlerhaft');
+ if(!sameReportNumber(yr.vacationRemaining,yr.vacationAvailable-yr.vacationTaken-yr.vacationPlanned-(yr.vacationUnavailable||0)))fail('Urlaub verbleibend fehlerhaft');
  for(const key of ['openingBalance','targetMinutes','workedMinutes','pauseMinutes','annualDelta','closingBalance','vacationTaken','vacationPlanned','vacationRemaining'])if(!sameReportNumber(yr[key],ym[key]))fail(`Report-Model weicht bei ${key} ab`);
  const centralDays=yr.months.flatMap(m=>m.days);for(const dr of centralDays){const model=buildDayReportModel(dr.date).result;if(!sameReportNumber(dr.calc.net,model.calc.net)||!sameReportNumber(dr.calc.target,model.calc.target)||!sameReportNumber(dr.calc.diff,model.calc.diff)||!sameReportNumber(dr.balance,model.balance)){fail(`Tagesmodell ${dr.date} weicht ab`);break}}
  years.push({year:y,ok,openingBalance:yr.openingBalance,annualDelta:yr.annualDelta,closingBalance:yr.closingBalance,targetMinutes:yr.targetMinutes,workedMinutes:yr.workedMinutes,vacationTaken:yr.vacationTaken,vacationPlanned:yr.vacationPlanned,vacationRemaining:yr.vacationRemaining});
@@ -1250,7 +1251,7 @@ $('closeMobileReport').addEventListener('click',closeMobileReport);$('mobileRepo
 $('shareBackupBtn').addEventListener('click',sharePackage);$('fallbackJsonBtn').addEventListener('click',()=>downloadFallbackFile('json'));$('fallbackExcelBtn').addEventListener('click',()=>downloadFallbackFile('excel'));$('fallbackJsonDownload')?.addEventListener('click',()=>downloadFallbackFile('json',false));$('fallbackExcelDownload')?.addEventListener('click',()=>downloadFallbackFile('excel',false));$('backupSuccessNo').addEventListener('click',cancelBackupSuccess);$('backupSuccessYes').addEventListener('click',confirmBackupSuccess);$('jsonRestoreBtn').addEventListener('click',()=>$('restoreFile').click());$('restoreFile').addEventListener('change',e=>restoreJSON(e.target.files[0]));
 ['employeeName','checkpointBalance','freeChristmasEve','freeNewYearsEve','todayWidgetEnabled','reportSignature'].forEach(id=>$(id).addEventListener('change',saveSettings));
 $('openBookingSoundBtn').addEventListener('click',()=>openSettingsCard('sound'));
-updateClock();setInterval(updateClock,1000);window.addEventListener('resize',()=>{if(document.body.classList.contains('today-fixed')){renderTodayCapture(dayObject(todayKey()));updateCountdown({allowCelebrate:false})}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){uiState.widgetStatusKey=null;updateClock();renderWorkdayIssueIndicators();if(document.body.classList.contains('today-fixed'))updateCountdown()}});renderToday();
+updateClock();setInterval(updateClock,1000);window.addEventListener('resize',()=>{if(document.body.classList.contains('today-fixed')){renderTodayCapture(dayObject(todayKey()));updateCountdown({allowCelebrate:false})}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){uiState.widgetStatusKey=null;rolloverTick91(true);updateClock();renderWorkdayIssueIndicators();if(document.body.classList.contains('today-fixed'))updateCountdown()}});renderToday();
 if('serviceWorker'in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{});const controlled=!!navigator.serviceWorker.controller;if(controlled)navigator.serviceWorker.addEventListener('controllerchange',()=>showToast('App-Update verfügbar. Änderungen speichern und App neu öffnen.'))}
 }
 
@@ -1260,8 +1261,8 @@ function vacationEntitlements(){
   return state.settings.vacationEntitlements;
 }
 function vacationEntitlementForYear(year){
-  const raw=vacationEntitlements()[String(year)]||{};
-  return{days:Math.max(0,Number(raw.days)||0),carryover:Math.max(0,Number(raw.carryover)||0)};
+  const raw=vacationEntitlements()[String(year)];
+  return{days:raw?Math.max(0,Number(raw.days)||0):Number(year)>=2027?30:0,carryover:Math.max(0,Number(raw?.carryover)||0)};
 }
 function vacationRecordsForYear(year){
 const prefix=`${year}-`,today=todayKey(),days=Object.values(state.days||{}).filter(d=>d.date?.startsWith(prefix)&&dayAbsenceCode(d)==='vacation').sort((a,b)=>a.date.localeCompare(b.date)),groups=[],byId=new Map();let legacy=null;
@@ -1269,19 +1270,134 @@ const canContinue=(prev,current)=>{if(!prev||absenceDuration(prev)!==absenceDura
 for(const d of days){if(d.absenceGroupId){if(!byId.has(d.absenceGroupId)){const arr=[];byId.set(d.absenceGroupId,arr);groups.push(arr)}byId.get(d.absenceGroupId).push(d);legacy=null;continue}if(legacy&&canContinue(legacy.at(-1),d))legacy.push(d);else{legacy=[d];groups.push(legacy)}}
 return groups.map((items,index)=>{const sorted=items.sort((a,b)=>a.date.localeCompare(b.date)),units=sorted.reduce((n,d)=>n+(absenceDuration(d)==='half'?0.5:1),0),takenUnits=sorted.filter(d=>d.date<=today).reduce((n,d)=>n+(absenceDuration(d)==='half'?0.5:1),0),plannedUnits=units-takenUnits,status=takenUnits&&plannedUnits?'mixed':plannedUnits?'planned':'taken';return{key:sorted[0].absenceGroupId||`legacy:${year}:${index}:${sorted[0].date}`,from:sorted[0].date,to:sorted.at(-1).date,units,takenUnits,plannedUnits,status,note:sorted.find(d=>normalizeNoteText(d.absenceNote))?.absenceNote||'',days:sorted}}).sort((a,b)=>a.from.localeCompare(b.from));
 }
+/* V5.91: annual leave rollover; derived allocations, explicit durable decisions. */
+function carryReview91(year){return state.settings.vacationYearReviews91?.[String(year)]||null}
+function validCarryDeadline91(year,date){return isDateKey(date)&&date>=year+'-01-01'&&date<=year+'-12-31'&&dateKey(parseDateKey(date))===date}
+function carryDeadline91(year){const date=carryReview91(year)?.deadline;return validCarryDeadline91(year,date)?date:year+'-03-31'}
+function carryUnits91(v){return typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=60&&Number.isInteger(v*2)}
+function vacationAllocations91(year,ent=vacationEntitlementForYear(year)){
+ const result={},days=Object.values(state.days||{}).filter(d=>d.date?.startsWith(year+'-')&&dayAbsenceCode(d)==='vacation').sort((a,b)=>a.date.localeCompare(b.date));
+ let available=ent.carryover;
+ for(const d of days){
+  const units=absenceFraction(d);
+  const carry=year>=2027?(d.date<=carryDeadline91(year)&&scheduledTargetMinutes(d.date)>0?Math.min(units,Math.max(0,available)):0):(legacyVacationQuota91(d,year)===('carryover-'+(year-1))?units:0);
+  result[d.date]={carry,annual:units-carry};available-=carry;
+ }
+ return result;
+}
+function carryProposal91(year){
+ const prev=vacationMetricsForYear(year-1);
+ // Pre-2027 historical balances remain as documented. Later years exclude expired carry.
+ const days=Math.max(0,prev.totalRemaining);
+ const signature=JSON.stringify({year:year-1,ent:prev.ent,deadline:prev.deadline||null,unavailable:prev.unavailableCarry||0,days:prev.records.flatMap(r=>r.days.map(d=>[d.date,absenceFraction(d)])).sort((a,b)=>a[0].localeCompare(b[0]))});
+ return {days,signature};
+}
+function carryStatus91(year,q=vacationMetricsForYear(year)){
+ if(year<2027)return null;
+ const review=carryReview91(year),proposal=carryProposal91(year),current=Number(todayKey().slice(0,4)),confirmed=!!review?.confirmedAt;
+ return {confirmed,proposal,deadline:carryDeadline91(year),pending:year<=current&&!confirmed,changed:confirmed&&(review.sourceSignature!==proposal.signature||review.days!==q.ent.carryover),expiring:confirmed&&q.carryRemaining>0&&todayKey()<=q.deadline&&addDays(parseDateKey(todayKey()),30)>=q.deadline,expired:q.carryPending>0};
+}
+function saveVacationSettings91(change){
+ const before=clone(state.settings);change();
+ if(saveState())return true;state.settings=before;calculationCache=null;calculationRevision++;return false;
+}
+function recordCarry91(year,days,deadline,signature){
+ if(!Number.isInteger(year)||year<2027||year>Number(todayKey().slice(0,4))||!carryUnits91(days)||!validCarryDeadline91(year,deadline))return false;
+ const proposal=carryProposal91(year);if(proposal.signature!==signature)return false;
+ const old=carryReview91(year),ent=vacationEntitlementForYear(year);
+ if(old?.confirmedAt&&old.days===days&&old.deadline===deadline&&old.sourceSignature===signature&&ent.carryover===days)return true;
+ return saveVacationSettings91(()=>{
+  state.settings.vacationYearReviews91={...(state.settings.vacationYearReviews91||{}),[year]:{days,deadline,sourceSignature:signature,proposedDays:proposal.days,confirmedAt:new Date().toISOString()}};
+  vacationEntitlements()[year]={...ent,carryover:days};
+ });
+}
+function expirySignature91(year,q){return JSON.stringify({deadline:q.deadline,carryover:q.ent.carryover,unused:q.unavailableCarry,allocations:Object.entries(q.allocations||{}).filter(([,v])=>v.carry>0).map(([k,v])=>[k,v.carry])})}
+function recordCarryExpiry91(year,signature){
+ const q=vacationMetricsForYear(year),review=carryReview91(year);
+ if(!review?.confirmedAt||!q.carryPending||todayKey()<=q.deadline||expirySignature91(year,q)!==signature)return false;
+ return saveVacationSettings91(()=>{state.settings.vacationYearReviews91[year]={...review,expiry:{days:q.carryPending,signature,confirmedAt:new Date().toISOString()}}});
+}
+let rollover91={date:null,promptedYear:null,ready:false,context:null};
+function openCarryReview91(year=Number(todayKey().slice(0,4))){
+ if(year<2027||year>Number(todayKey().slice(0,4)))return;
+ const q=vacationMetricsForYear(year),status=carryStatus91(year,q),old=carryReview91(year);
+ rollover91.promptedYear=year;rollover91.context={year,signature:status.proposal.signature};
+ $('carryTitle91').textContent='Urlaubsübertrag '+year;$('carryContext91').textContent=(year-1)+' / '+year;
+ $('carryProposal91').textContent=formatVacationDays(status.proposal.days);
+ $('carryDays91').value=String(old?.confirmedAt?q.ent.carryover:status.proposal.days);
+ $('carryDeadline91').min=year+'-01-01';$('carryDeadline91').max=year+'-12-31';$('carryDeadline91').value=q.deadline;
+ $('carryAnnual91').textContent=formatVacationDays(q.ent.days);
+ $('carryExplanation91').textContent=status.changed?'Der Vorjahresstand wurde nach der Bestätigung geändert. Bitte den Übertrag erneut prüfen.':status.expired?'Die Frist ist abgelaufen. Nicht genutzter Übertrag steht zur Prüfung, nicht zur Planung bereit. Du kannst die Frist korrigieren oder den Verfall ausdrücklich bestätigen.':'Bitte bestätige den Resturlaub des Vorjahres. Bis zur Frist wird er vorrangig verwendet.';
+ $('carryExpiry91').hidden=!status.expired||!status.confirmed;$('carryExpiry91').textContent='Verfall von '+formatVacationDays(q.carryPending)+' bestätigen';
+ $('carryError91').hidden=true;updateCarryPreview91();openModal('carryModal91');
+}
+function updateCarryPreview91(){
+ const year=rollover91.context?.year;if(!year)return;const raw=$('carryDays91').value,days=Number(raw);
+ $('carryTotal91').textContent=raw!==''&&carryUnits91(days)?formatVacationDays(vacationEntitlementForYear(year).days+days):'–';
+}
+function confirmCarry91(){
+ const c=rollover91.context;if(!c)return;
+ const raw=$('carryDays91').value,days=Number(raw),deadline=$('carryDeadline91').value;
+ if(raw===''||!recordCarry91(c.year,days,deadline,c.signature)){
+  const e=$('carryError91');e.textContent='Übertrag nicht gespeichert. Bitte Tage, Frist und aktuellen Vorjahresstand prüfen. Bei verändertem Vorjahresstand Dialog neu öffnen.';e.hidden=false;return;
+ }
+ closeModal('carryModal91');rollover91.context=null;refreshAllDerivedViews();renderVacationOverview();showToast('Urlaubsübertrag '+c.year+' bestätigt. JSON-Sicherung empfohlen.');
+}
+function confirmCarryExpiry91(){
+ const y=rollover91.context?.year;if(!y)return;const q=vacationMetricsForYear(y),sig=expirySignature91(y,q);
+ showInlineModalConfirm('carryModal91','Verfall bestätigen?',formatVacationDays(q.carryPending)+' nicht genutzter Übertrag werden als verfallen vermerkt. Der ursprüngliche Anspruch bleibt dokumentiert.','Bestätigen',()=>{
+  if(!recordCarryExpiry91(y,sig)){const e=$('carryError91');e.textContent='Verfall konnte nicht gespeichert werden. Bitte erneut prüfen.';e.hidden=false;return}
+  closeModal('carryModal91');rollover91.context=null;refreshAllDerivedViews();renderVacationOverview();showToast('Verfall bestätigt. JSON-Sicherung empfohlen.');
+ });
+}
+function carryNotice91(year,q){
+ if(year<2027)return '';
+ const st=carryStatus91(year,q),lines=[];
+ if(st.pending)lines.push('Übertrag '+(year-1)+' noch nicht bestätigt · Vorschlag '+formatVacationDays(st.proposal.days));
+ if(year>Number(todayKey().slice(0,4)))lines.push('Planung · Übertrag wird ab 01.01.'+year+' bestätigt (Vorschlag '+formatVacationDays(st.proposal.days)+')');
+ if(st.changed)lines.push('Vorjahresstand geändert – bestätigten Übertrag prüfen');
+ if(st.confirmed&&q.ent.carryover>0)lines.push('Übertrag bis '+formatDate(st.deadline,{day:'2-digit',month:'2-digit',year:'numeric'})+(st.expiring?' · Frist endet bald':''));
+ if(st.expired)lines.push(formatVacationDays(q.carryPending)+' nach Fristablauf zur Prüfung; nicht verfügbar');
+ if(q.carryForfeited)lines.push(formatVacationDays(q.carryForfeited)+' Verfall bestätigt');
+ const action=year<=Number(todayKey().slice(0,4))?'<button type="button" class="carry-action91" onclick="openCarryReview91('+year+')">'+(st.pending?'Übertrag bestätigen':st.expired||st.changed?'Übertrag prüfen':'Übertrag / Frist bearbeiten')+' ›</button>':'';
+ return '<div class="carry-notice91 '+(st.pending||st.changed||st.expiring||st.expired?'attention':'')+'">'+lines.map(t=>'<p>'+esc(t)+'</p>').join('')+action+'</div>';
+}
+function rolloverTick91(resume=false){
+ if(!rollover91.ready)return;
+ const date=todayKey(),year=Number(date.slice(0,4)),previous=rollover91.date;
+ if(resume)rollover91.promptedYear=null;
+ if(previous&&previous!==date){
+  rollover91.date=date;calculationCache=null;calculationRevision++;
+  if(previous.slice(0,4)!==date.slice(0,4)){
+   const original=clone(state.days);
+   if(ensureHolidayYears()&&!saveState()){state.days=original;calculationCache=null;calculationRevision++}
+   if($('vacationYear'))$('vacationYear').value=String(year);
+  }
+  if(dateKey(uiState.cursorDate)===previous)uiState.cursorDate=parseDateKey(date);
+  refreshAllDerivedViews();
+ }
+ rollover91.date=date;
+ if(year<2027||rollover91.promptedYear===year||carryReview91(year)?.confirmedAt||document.hidden||document.querySelector('.modal.open')||$('mobileReport')?.classList.contains('open'))return;
+ // Do not interrupt seed unlock, unsaved editors, or a full-screen report.
+ openCarryReview91(year);
+}
+
 function vacationMetricsForYear(year){
 const records=vacationRecordsForYear(year),ent=vacationEntitlementForYear(year),prev=year-1,months=Array.from({length:12},(_,month)=>({month,taken:0,planned:0,total:0}));
+const allocations=vacationAllocations91(year,ent);
 let taken=0,planned=0,carryTaken=0,carryPlanned=0,annualTaken=0,annualPlanned=0;
 for(const record of records){
   taken+=record.takenUnits;planned+=record.plannedUnits;
   for(const day of record.days){
-    const units=absenceDuration(day)==='half'?0.5:1,isPlanned=day.date>todayKey(),month=Number(day.date.slice(5,7))-1,carry=vacationQuotaSourceForDay(day,year)===`carryover-${prev}`;
+    const units=absenceFraction(day),isPlanned=day.date>todayKey(),month=Number(day.date.slice(5,7))-1,carry=allocations[day.date]?.carry||0,annual=units-carry;
     if(month>=0&&month<12){if(isPlanned)months[month].planned+=units;else months[month].taken+=units;months[month].total+=units}
-    if(carry){if(isPlanned)carryPlanned+=units;else carryTaken+=units}else{if(isPlanned)annualPlanned+=units;else annualTaken+=units}
+    if(isPlanned){carryPlanned+=carry;annualPlanned+=annual}else{carryTaken+=carry;annualTaken+=annual}
   }
 }
-const total=ent.days+ent.carryover,carryUsed=carryTaken+carryPlanned,annualUsed=annualTaken+annualPlanned;let cumulativeUsed=0;for(const month of months){cumulativeUsed+=month.total;month.remainingAfter=total-cumulativeUsed}
-return{records,ent,total,taken,planned,used:taken+planned,remaining:total-taken-planned,months,carryTaken,carryPlanned,annualTaken,annualPlanned,carryUsed,annualUsed,carryRemaining:ent.carryover-carryUsed,annualRemaining:ent.days-annualUsed,totalRemaining:total-carryUsed-annualUsed};
+const total=ent.days+ent.carryover,carryUsed=carryTaken+carryPlanned,annualUsed=annualTaken+annualPlanned,rawCarry=ent.carryover-carryUsed,deadline=year>=2027?carryDeadline91(year):null,unavailableCarry=deadline&&todayKey()>deadline?Math.max(0,rawCarry):0;
+const q={deadline,ent,unavailableCarry,allocations};const expiry=carryReview91(year)?.expiry,carryForfeited=expiry?.signature===expirySignature91(year,q)&&expiry?.days===unavailableCarry?unavailableCarry:0,carryPending=unavailableCarry-carryForfeited,totalRemaining=total-carryUsed-annualUsed-unavailableCarry;
+let cumulativeUsed=0;for(const month of months){cumulativeUsed+=month.total;month.remainingAfter=total-cumulativeUsed-(deadline&&dateKey(new Date(year,month.month+1,0,12))>deadline?Math.max(0,rawCarry):0)}
+return{records,ent,total,taken,planned,used:taken+planned,remaining:totalRemaining,months,carryTaken,carryPlanned,annualTaken,annualPlanned,carryUsed,annualUsed,carryRemaining:rawCarry-unavailableCarry,annualRemaining:ent.days-annualUsed,totalRemaining,deadline,unavailableCarry,carryForfeited,carryPending,allocations};
 }
 function formatVacationDays(v){return Number(v).toLocaleString('de-DE',{minimumFractionDigits:Number(v)%1?1:0,maximumFractionDigits:1})+' Tage'}
 
@@ -1289,9 +1405,9 @@ function formatVacationDays(v){return Number(v).toLocaleString('de-DE',{minimumF
 function openVacationEntitlement(year=Number($('vacationYear')?.value)||new Date().getFullYear()){
   const sel=$('vacationEntitlementYear');sel.innerHTML=vacationYearOptions().map(y=>`<option value="${y}">${y}</option>`).join('');sel.value=String(year);loadVacationEntitlementFields();openModal('vacationEntitlementModal');
 }
-function loadVacationEntitlementFields(){const y=Number($('vacationEntitlementYear').value),e=vacationEntitlementForYear(y);$('vacationEntitlementDays').value=Number.isFinite(Number(e.days))?String(e.days):'0';$('vacationCarryoverDays').value=Number.isFinite(Number(e.carryover))?String(e.carryover):'0';updateVacationEntitlementSummary()}
+function loadVacationEntitlementFields(){const y=Number($('vacationEntitlementYear').value),e=vacationEntitlementForYear(y);$('vacationCarryoverDays').readOnly=y>=2027;if($('carrySettingsHint91'))$('carrySettingsHint91').hidden=y<2027;$('vacationEntitlementDays').value=Number.isFinite(Number(e.days))?String(e.days):'0';$('vacationCarryoverDays').value=Number.isFinite(Number(e.carryover))?String(e.carryover):'0';updateVacationEntitlementSummary()}
 function updateVacationEntitlementSummary(){const d=Math.max(0,Number($('vacationEntitlementDays').value)||0),c=Math.max(0,Number($('vacationCarryoverDays').value)||0);$('vacationEntitlementSummary').innerHTML=`<span>Verfügbarer Gesamtanspruch</span><strong>${formatVacationDays(d+c)}</strong>`}
-function saveVacationEntitlement(){const y=Number($('vacationEntitlementYear').value),days=Number($('vacationEntitlementDays').value),carry=Number($('vacationCarryoverDays').value);if(!Number.isFinite(days)||days<0||days>60||!Number.isFinite(carry)||carry<0||carry>60){showToast('Urlaubsanspruch prüfen');return}vacationEntitlements()[String(y)]={days,carryover:carry};saveState();closeModal('vacationEntitlementModal');renderVacationOverview();renderSettings();showToast(`Urlaubsanspruch ${y} gespeichert`)}
+function saveVacationEntitlement(){const y=Number($('vacationEntitlementYear').value),days=Number($('vacationEntitlementDays').value),carry=Number($('vacationCarryoverDays').value);if(!Number.isFinite(days)||days<0||days>60||!Number.isFinite(carry)||carry<0||carry>60){showToast('Urlaubsanspruch prüfen');return}if(!carryUnits91(days)||!carryUnits91(carry)) {showToast('Bitte halbe oder ganze Urlaubstage eingeben.');return}if(!saveVacationSettings91(()=>{vacationEntitlements()[String(y)]={days,carryover:y>=2027?vacationEntitlementForYear(y).carryover:carry}}))return;closeModal('vacationEntitlementModal');renderVacationOverview();renderSettings();showToast(`Urlaubsanspruch ${y} gespeichert`)}
 
 /* Vereinheitlichte Urlaubs- und Bedienlogik */
 function formatVacationNumber(value){return Number(value||0).toLocaleString('de-DE',{minimumFractionDigits:Number(value)%1?1:0,maximumFractionDigits:1})}
@@ -1480,6 +1596,7 @@ function closeModal(id){
 }
 function runAfterDirtyCheck(id,action){if(isModalDirty(id)){showInlineModalConfirm(id,'Änderungen verwerfen?','Die noch nicht gespeicherten Eingaben gehen verloren.','Verwerfen',()=>{closeModal(id);action?.()});return}closeModal(id);action?.()}
 function requestCloseModal(id){
+  if(id==='carryModal91'){rollover91.context=null;closeModal(id);return}
   if(id==='dayModal'){requestDayCardClose();return}if(id==='settingsModal'){requestSettingsCardClose();return}if(id==='restoreConfirmModal'){cancelRestore();return}
   if(isModalDirty(id)){showInlineModalConfirm(id,'Änderungen verwerfen?','Die noch nicht gespeicherten Eingaben gehen verloren.','Verwerfen',()=>closeModal(id));return}closeModal(id);
 }
@@ -1803,10 +1920,11 @@ function weekDayStatusClass(d,status){
   return'neutral';
 }
 function renderWeekView(k){renderPeriod86('week',k);renderTimesContext()}
-function vacationQuotaSourceForDay(d,year){if(!d||dayAbsenceCode(d)!=='vacation')return null;if(d.vacationQuotaSource)return d.vacationQuotaSource;if(Number(year)===2026&&d.date>='2026-01-07'&&d.date<='2026-01-28')return'carryover-2025';return`annual-${year}`}
-function vacationQuotaLabel(source,year){if(source===`carryover-${Number(year)-1}`)return`Übertrag ${Number(year)-1}`;if(String(source||'').startsWith('carryover-'))return`Übertrag ${String(source).slice(10)}`;return`Anspruch ${year}`}
+function legacyVacationQuota91(d,year){if(!d||dayAbsenceCode(d)!=='vacation')return null;if(d.vacationQuotaSource)return d.vacationQuotaSource;if(Number(year)===2026&&d.date>='2026-01-07'&&d.date<='2026-01-28')return'carryover-2025';return`annual-${year}`}
+function vacationQuotaSourceForDay(d,year){if(!d||dayAbsenceCode(d)!=='vacation')return null;if(Number(year)<2027)return legacyVacationQuota91(d,year);const a=vacationAllocations91(Number(year))[d.date];return a?.carry>0?(a.annual>0?'mixed-'+year:'carryover-'+(year-1)):'annual-'+year}
+function vacationQuotaLabel(source,year){if(source==='mixed-'+year)return 'Übertrag '+(year-1)+' + Anspruch '+year;if(source===`carryover-${Number(year)-1}`)return`Übertrag ${Number(year)-1}`;if(String(source||'').startsWith('carryover-'))return`Übertrag ${String(source).slice(10)}`;return`Anspruch ${year}`}
 
-function vacationGuardStatus(year,q=vacationMetricsForYear(year)){const issues=[];for(const r of q.records)for(const d of r.days){const wd=parseDateKey(d.date).getDay();if(wd===0||wd===6)issues.push(`${formatDate(d.date,{day:'2-digit',month:'2-digit'})}: Wochenende`);if(d.holiday)issues.push(`${formatDate(d.date,{day:'2-digit',month:'2-digit'})}: Feiertag`);if((d.entries||[]).length)issues.push(`${formatDate(d.date,{day:'2-digit',month:'2-digit'})}: Arbeitsbuchung`)}if(q.totalRemaining<0)issues.push(`Urlaubskonto um ${formatVacationDays(Math.abs(q.totalRemaining))} überschritten`);return issues.length?{ok:false,text:`${issues.length} Auffälligkeit${issues.length===1?'':'en'} prüfen`,issues}:{ok:true,text:`Planung plausibel · ${formatVacationNumber(q.totalRemaining)} Tage verfügbar${q.carryRemaining>0?` · ${formatVacationNumber(q.carryRemaining)} T. Übertrag ${year-1} offen`:''}`,issues:[]}}
+function vacationGuardStatus(year,q=vacationMetricsForYear(year)){const issues=[];for(const r of q.records)for(const d of r.days){const wd=parseDateKey(d.date).getDay();if(wd===0||wd===6)issues.push(`${formatDate(d.date,{day:'2-digit',month:'2-digit'})}: Wochenende`);if(d.holiday)issues.push(`${formatDate(d.date,{day:'2-digit',month:'2-digit'})}: Feiertag`);if((d.entries||[]).length)issues.push(`${formatDate(d.date,{day:'2-digit',month:'2-digit'})}: Arbeitsbuchung`)}if(year>=2027){const st=carryStatus91(year,q);if(st.pending)issues.push('Urlaubsübertrag noch nicht bestätigt');if(st.changed)issues.push('Vorjahresstand geändert; Übertrag prüfen');if(st.expired)issues.push(formatVacationDays(q.carryPending)+' Übertrag nach Fristablauf zur Prüfung');if(st.expiring)issues.push('Frist für verbleibenden Übertrag endet innerhalb von 30 Tagen');if(q.annualRemaining<0)issues.push('Jahresanspruch überschritten; Resturlaub nur bis zur Frist nutzbar');}if(q.totalRemaining<0)issues.push(`Urlaubskonto um ${formatVacationDays(Math.abs(q.totalRemaining))} überschritten`);return issues.length?{ok:false,text:`${issues.length} Auffälligkeit${issues.length===1?'':'en'} prüfen`,issues}:{ok:true,text:`Planung plausibel · ${formatVacationNumber(q.totalRemaining)} Tage verfügbar${q.carryRemaining>0?` · ${formatVacationNumber(q.carryRemaining)} T. Übertrag ${year-1} offen`:''}`,issues:[]}}
 function vacationRecordQuotaLabel(r,year){return[...new Set(r.days.map(d=>vacationQuotaLabel(vacationQuotaSourceForDay(d,year),year)))].join(' + ')}
 
 
@@ -1832,7 +1950,7 @@ function shiftMobileReport(delta){
  if(t==='day'||t==='week'){
   const key=addDays(parseDateKey(uiState.mobileReportDate),delta*(t==='week'?7:1)),min=t==='week'?dateKey(weekStart(TRACKING_START_DATE)):TRACKING_START_DATE,max=t==='week'?dateKey(weekStart(todayKey())):todayKey();if(key<min||key>max)return;uiState.mobileReportDate=key;
  }else if(t==='month'){const d=new Date(uiState.mobileReportYear,uiState.mobileReportMonth+delta,1),key=dateKey(d).slice(0,7);if(key>todayKey().slice(0,7)||key<TRACKING_START_DATE.slice(0,7))return;uiState.mobileReportYear=d.getFullYear();uiState.mobileReportMonth=d.getMonth()}
- else{const y=uiState.mobileReportYear+delta;if(y>new Date().getFullYear()||y<earliestYear())return;uiState.mobileReportYear=y}
+ else{const y=uiState.mobileReportYear+delta;if(y>(t==='vacation'?Math.max(...vacationYearOptions()):new Date().getFullYear())||y<earliestYear())return;uiState.mobileReportYear=y}
  renderMobileReport();document.querySelector('.mobile-report-scroll')?.scrollTo(0,0);
 }
 function openTodayQuickCard(){const d=dayObject(todayKey());$('todayQuickPause').value=String(Math.max(0,Number(d.pauseMinutes)||0));$('todayQuickComment').value=d.note||'';openModal('todayQuickModal')}
@@ -1845,7 +1963,7 @@ function vacationYearOptions(){
   const entitlementYears=Object.keys(vacationEntitlements()||{}).map(Number).filter(Number.isFinite);
   const recordYears=Object.keys(state.days||{}).filter(k=>dayAbsenceCode(state.days[k])==='vacation').map(k=>Number(String(k).slice(0,4))).filter(Number.isFinite);
   const minYear=Math.min(2022, earliestYear(), ...(entitlementYears.length?entitlementYears:[2022]), ...(recordYears.length?recordYears:[2022]));
-  const maxYear=Math.max(...(entitlementYears.length?entitlementYears:[new Date().getFullYear()]), ...(recordYears.length?recordYears:[new Date().getFullYear()]));
+  const maxYear=Math.max(new Date().getFullYear()+1,...(entitlementYears.length?entitlementYears:[new Date().getFullYear()]), ...(recordYears.length?recordYears:[new Date().getFullYear()]));
   const years=[];
   for(let y=maxYear;y>=minYear;y--)years.push(y);
   return years;
@@ -1857,7 +1975,7 @@ function renderVacationOverview(){
   const yearSel=$('vacationYear');
   if(!yearSel)return;
   const years=vacationYearOptions();
-  const fallbackYear=years[0]||new Date().getFullYear();
+  const fallbackYear=new Date().getFullYear();
   let selected=Number(yearSel.value)||fallbackYear;
   if(!years.includes(selected))selected=fallbackYear;
   yearSel.innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join('');
@@ -1865,8 +1983,8 @@ function renderVacationOverview(){
   const summary=vacationResultForYear(selected);
   const breakdown=summary;
   if(uiState.vacationChartSelection.year!==selected)uiState.vacationChartSelection={year:selected,month:null};
-  if($('vacationQuotaSummary'))$('vacationQuotaSummary').innerHTML='';
-  if($('vacationGuard'))$('vacationGuard').innerHTML='';
+  if($('vacationQuotaSummary'))$('vacationQuotaSummary').innerHTML=carryNotice91(selected,summary);
+  if($('vacationGuard'))$('vacationGuard').innerHTML=selected>=2027&&!summary.guard.ok?'<div class="carry-guard91">'+summary.guard.issues.map(i=>'<p>'+esc(i)+'</p>').join('')+'</div>':'';
   const monthData=summary.months;
   const extraBar={key:'remaining',month:null,taken:0,planned:0,remaining:Math.max(0,breakdown.totalRemaining),total:Math.max(0,breakdown.totalRemaining)};
   const chartItems=[...monthData.map(item=>({...item,key:item.month})),extraBar];
@@ -1915,6 +2033,7 @@ function renderVacationDetail(year,s,monthData){
       <div><span>Übertrag verbraucht</span><strong>${formatVacationDays(q.carryTaken)}</strong></div>
       ${q.carryPlanned?`<div><span>Übertrag geplant</span><strong class="planned-value">${formatVacationDays(q.carryPlanned)}</strong></div>`:''}
       <div><span>Übertrag verbleibend</span><strong class="${q.carryRemaining<0?'red':'green'}">${formatVacationDays(q.carryRemaining)}</strong></div>
+      ${q.carryPending?`<div><span>Übertrag zur Fristprüfung</span><strong class="red">${formatVacationDays(q.carryPending)}</strong></div>`:''}${q.carryForfeited?`<div><span>Verfall bestätigt</span><strong>${formatVacationDays(q.carryForfeited)}</strong></div>`:''}
       <div><span>Anspruch ${year}</span><strong>${formatVacationDays(q.ent.days)}</strong></div>
       <div><span>Anspruch verbraucht</span><strong>${formatVacationDays(q.annualTaken)}</strong></div>
       <div><span>Anspruch geplant</span><strong class="annual-planned-value">${formatVacationDays(q.annualPlanned)}</strong></div>
@@ -2029,7 +2148,7 @@ function initApp(){
   renderVacationOverview();
   bindPrivateSeed(freshInstall);
 
-  bindUx579();if(storageNotice)setTimeout(()=>showToast(storageNotice),250);
+  bindUx579();rollover91.ready=true;rollover91.date=todayKey();rolloverTick91();if(storageNotice)setTimeout(()=>showToast(storageNotice),250);
 }
 
 /* V5.78 – local UI and derived, non-persistent minimum-break scenario. */
