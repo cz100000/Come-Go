@@ -4,7 +4,7 @@ const STORAGE_BACKUP_KEYS=[1,2,3].map(n=>`${STORAGE_KEY}-backup-${n}`);
 const STORAGE_CORRUPT_KEY=STORAGE_KEY+'-corrupt';
 const BACKUP_FORMAT='arbeitszeit-pwa-backup';
 const TRACKING_START_DATE='2022-11-01';
-const APP_VERSION='5.84';
+const APP_VERSION='5.85';
 const BASE_TARGET_MINUTES=468;
 const CURRENT_SCHEMA=14;
 const IMPORT_DATA_VERSION=5;
@@ -353,7 +353,7 @@ if(storageWriteFailed){showToast(storageNotice);return}clearPendingUndo();const 
 }
 function updateDayQuickButton(){
 const button=$('timesQuickAddBtn');if(!button)return;
-const visible=$('times').classList.contains('active')&&!document.body.classList.contains('modal-open');
+const visible=$('times').classList.contains('active')&&uiState.currentView!=='history'&&!document.body.classList.contains('modal-open');
 button.hidden=!visible;
 }
 function showScreen(id){
@@ -362,13 +362,9 @@ document.body.classList.toggle('times-shadowless',id==='times');
 document.querySelectorAll('.screen').forEach(screen=>screen.classList.toggle('active',screen.id===id));
 document.querySelectorAll('.tabbar button').forEach(button=>button.classList.toggle('active',button.dataset.screen===id));
 if(id==='today'){uiState.widgetStatusKey=null;renderToday()}
-if(id==='times'){
-uiState.currentView='week';uiState.monthDrill=null;uiState.cursorDate=parseDateKey(todayKey());
-document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view==='week'));
-renderTimes();
-}
-if(id==='reports'){renderReports();renderBackupReminder()}
-if(id==='settings')renderSettings();
+if(id==='times'){renderReports();renderTimes()}
+if(id==='reports'){renderVacationOverview();renderBackupReminder()}
+if(id==='settings'){renderSettings();renderBackupReminder()}
 updateDayQuickButton();
 document.querySelector('.app').scrollTo(0,0);window.scrollTo(0,0);
 }
@@ -585,11 +581,45 @@ button.addEventListener('pointercancel',reset);
 button.addEventListener('lostpointercapture',()=>{if(pointer!==null)reset()});
 button.addEventListener('dragstart',e=>e.preventDefault());
 }
-function setTimesView(v){uiState.currentView=v;uiState.monthDrill=null;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));renderTimes();updateDayQuickButton()}
+function setTimesView(v){uiState.currentView=v;uiState.monthDrill=null;uiState.yearDrill=null;uiState.monthParentYear=null;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));renderTimes();updateDayQuickButton()}
 function updateTimesWeekendControl(visible,disabled=false){const wrap=$('timesHeaderWeekend'),toggle=$('headerWeekendToggle');if(!wrap||!toggle)return;wrap.classList.toggle('is-hidden',!visible);toggle.checked=!!state.settings.showWeekends;toggle.disabled=!!disabled;wrap.title=disabled?'Wochenende wird angezeigt, weil dort Daten vorhanden sind.':''}
-function renderTimes(){renderWorkdayIssueIndicators();if(uiState.currentView==='day')renderDayView(dateKey(uiState.cursorDate));else if(uiState.currentView==='week')renderWeekView(dateKey(uiState.cursorDate));else if(uiState.currentView==='month'){updateTimesWeekendControl(false);renderMonthOverview()}else{updateTimesWeekendControl(false);renderYearOverview()}updateDayQuickButton()}
+function renderTimes(){
+ renderWorkdayIssueIndicators();const v=uiState.currentView;
+ if(v==='day')renderDayView(dateKey(uiState.cursorDate));
+ else if(v==='week')renderWeekView(dateKey(uiState.cursorDate));
+ else if(v==='month'){updateTimesWeekendControl(false);if(uiState.monthDrill)openMonthDetail(uiState.monthDrill.y,uiState.monthDrill.m,uiState.monthParentYear);else renderMonthOverview()}
+ else if(v==='year'){updateTimesWeekendControl(false);if(uiState.yearDrill)openYearDetail(uiState.yearDrill);else renderYearOverview()}
+ else if(v==='history'){updateTimesWeekendControl(false);$('timesContent').innerHTML='';}
+ renderTimesContext();updateDayQuickButton();
+}
+function renderTimesContext(){
+ const v=uiState.currentView,k=dateKey(uiState.cursorDate),date=$('timesJumpDate');
+ if(date){date.min=TRACKING_START_DATE;date.max=todayKey();date.value=k<TRACKING_START_DATE?TRACKING_START_DATE:k>todayKey()?todayKey():k;}
+ const btn=$('timesContextReport');if(btn){btn.hidden=v==='history'||(v==='month'&&!uiState.monthDrill)||(v==='year'&&!uiState.yearDrill);btn.textContent=v==='week'?'Wochenbericht · PDF':v==='day'?'Tagesbericht · PDF':v==='month'?'Monatsbericht · PDF':'Jahresbericht · PDF';}
+ const area=$('timesChartArea');if(area)area.hidden=!(v==='week'||v==='history');
+ if(v==='week'||v==='history')renderOvertimeChart();
+ const bal=balanceThrough(todayKey());$('reportBalance').textContent=formatDuration(bal);$('reportBalance').className=bal<0?'red':'green';renderBackupReminder();
+}
+function openContextReport(){
+ const k=dateKey(uiState.cursorDate),v=uiState.currentView;
+ if(v==='day')dayReport(k);
+ if(v==='week')openMobileReportFor('week',k);
+ if(v==='month')monthReport(uiState.monthDrill?.y||Number(k.slice(0,4)),uiState.monthDrill?.m??Number(k.slice(5,7))-1);
+ if(v==='year')yearReport(uiState.yearDrill||Number(k.slice(0,4)));
+}
+function openChartPeriod(){
+ const key=uiState.chartSelection?.key;if(!key)return;
+ if(/^\d{4}-\d{2}$/.test(key)){uiState.monthParentYear=null;openMonthDetail(Number(key.slice(0,4)),Number(key.slice(5,7))-1)}
+ else if(/^\d{4}$/.test(key))openYearDetail(Number(key));
+ document.querySelector('.app')?.scrollTo(0,0);
+}
+function openTimesDate(k){
+ if(!isDateKey(k)||k<TRACKING_START_DATE||k>todayKey()){showToast('Bitte ein Datum im Erfassungszeitraum auswählen.');return}
+ uiState.cursorDate=parseDateKey(k);uiState.currentView='day';uiState.monthDrill=null;uiState.yearDrill=null;uiState.monthParentYear=null;
+ document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='day'));renderTimes();document.querySelector('.app')?.scrollTo(0,0);
+}
 function renderDayView(k){
-const today=todayKey();if(k>today)k=today;
+const today=todayKey();if(k>today)k=today;if(k<TRACKING_START_DATE)k=TRACKING_START_DATE;
 uiState.cursorDate=parseDateKey(k);const d=dayObject(k),c=calculateDay(d),status=dayStatus(d),entries=d.entries||[];
 const statusClass=status==='Vollständig'||status==='Abwesenheit erfasst'?'success':['Gehen fehlt','Kommen fehlt','Unvollständig'].includes(status)?'warning':'';
 const source=d.edited?'Nachträglich geändert':d.capturedAfterImport?'Lokale Erfassung':d.sourceYear?`Importierte Daten aus ${d.sourceYear}`:'Lokale Erfassung';
@@ -604,7 +634,7 @@ const absenceCard=d.absence?`<div class="card detail-list absence-detail-card"><
 const diffClass=c.diff<0?'red':c.diff>0?'green':'neutral';
 const balance=balanceThrough(k),balanceClass=balance<0?'red':balance>0?'green':'neutral';
 $('timesContent').innerHTML=`
-<div class="date-nav date-nav-prominent day-date-nav"><button type="button" onclick="changeDay(-1)" aria-label="Vorheriger Tag">‹</button><label class="day-date-center" for="dayPicker"><span class="day-date-label">${formatDate(k,{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})}${k===today?'<small>Heute</small>':''}</span><input type="date" id="dayPicker" value="${k}" max="${today}" aria-label="Datum auswählen"></label><button type="button" onclick="changeDay(1)" aria-label="Nächster Tag" ${k===today?'disabled':''}>›</button></div>
+<div class="date-nav date-nav-prominent day-date-nav"><button type="button" onclick="changeDay(-1)" aria-label="Vorheriger Tag">‹</button><label class="day-date-center" for="dayPicker"><span class="day-date-label">${formatDate(k,{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})}${k===today?'<small>Heute</small>':''}</span><input type="date" id="dayPicker" value="${k}" min="${TRACKING_START_DATE}" max="${today}" aria-label="Datum auswählen"></label><button type="button" onclick="changeDay(1)" aria-label="Nächster Tag" ${k===today?'disabled':''}>›</button></div>
 <div class="card day-summary compact-day-summary">
 <div class="day-summary-top"><div class="day-meta">${esc(source)}</div><span class="badge ${statusClass}">${esc(status)}</span></div>
 <div class="balance-hero"><span>Tagessaldo</span><strong class="${diffClass}">${formatDuration(c.diff)}</strong></div>
@@ -619,18 +649,18 @@ ${reviewCard}
 ${normalizeNoteText(d.note)?`<button type="button" class="additional-row additional-row-button" onclick="event.stopPropagation();openCommentEditor('${k}','direct')" aria-label="Kommentar anzeigen und bearbeiten"><span class="additional-icon note">${SVG.note||SVG.edit}</span><b>Kommentar</b><span class="additional-value comment">${esc(notePreview(d.note,92))}</span></button>`:''}
 </div>`;
 $('dayPicker').addEventListener('change',event=>{const selected=event.target.value>today?today:event.target.value;uiState.cursorDate=parseDateKey(selected);renderDayView(selected)});
-updateTimesWeekendControl(true);updateDayQuickButton();
+updateTimesWeekendControl(true);updateDayQuickButton();renderTimesContext();
 }
 function changeDay(n){
 const today=todayKey();if(n>0&&dateKey(uiState.cursorDate)>=today)return;
 do{uiState.cursorDate.setDate(uiState.cursorDate.getDate()+n)}while(!state.settings.showWeekends&&[0,6].includes(uiState.cursorDate.getDay())&&!hasMeaningfulData(state.days[dateKey(uiState.cursorDate)]));
-if(dateKey(uiState.cursorDate)>today)uiState.cursorDate=parseDateKey(today);
+if(dateKey(uiState.cursorDate)>today)uiState.cursorDate=parseDateKey(today);if(dateKey(uiState.cursorDate)<TRACKING_START_DATE)uiState.cursorDate=parseDateKey(TRACKING_START_DATE);
 renderDayView(dateKey(uiState.cursorDate));
 }
 function weekStart(k){const d=parseDateKey(k),day=d.getDay()||7;d.setDate(d.getDate()-day+1);return d}
 function weekHasWeekendData(start){for(let i=5;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);if(hasMeaningfulData(dayObject(dateKey(d))))return true}return false}
 
-function changeWeek(n){const currentStart=weekStart(todayKey()),base=weekStart(dateKey(uiState.cursorDate));if(n>0&&base>=currentStart)return;base.setDate(base.getDate()+n*7);if(base>currentStart)base=currentStart;uiState.cursorDate=base;renderWeekView(dateKey(base))}
+function changeWeek(n){const currentStart=weekStart(todayKey()),base=weekStart(dateKey(uiState.cursorDate));if(n>0&&base>=currentStart)return;base.setDate(base.getDate()+n*7);if(base>currentStart)base=currentStart;if(dateKey(base)<dateKey(weekStart(TRACKING_START_DATE)))return;uiState.cursorDate=base;renderWeekView(dateKey(base))}
 function monthSummary(y,m){
 const key=`${y}-${pad(m+1)}`,calendarStart=`${key}-01`,calendarEnd=dateKey(new Date(y,m+1,0,12)),today=todayKey(),cutoff=endMin(calendarEnd,today),start=calendarStart<TRACKING_START_DATE?TRACKING_START_DATE:calendarStart,sum=emptyMetric();
 if(cutoff>=start)for(const k of dateRange(start,cutoff))addMetric(sum,metricForDay(dayObject(k),todayKey()));
@@ -674,6 +704,13 @@ function yearResult(y){
 const summary=yearSummary(y),vacation=vacationResultForYear(y),months=Array.from({length:12},(_,m)=>monthResult(y,m,vacation));
 return{...summary,kind:'year',year:y,start:`${y}-01-01`,end:`${y}-12-31`,cutoff:summary.cutoff,openingBalance:summary.opening,targetMinutes:summary.target,workedMinutes:summary.net,pauseMinutes:summary.pause,annualDelta:summary.diff,closingBalance:summary.closing,vacationEntitlement:vacation.ent.days,vacationCarryover:vacation.ent.carryover,vacationAvailable:vacation.total,vacationTaken:vacation.taken,vacationPlanned:vacation.planned,vacationUsed:vacation.used,vacationRemaining:vacation.totalRemaining,sickDays:summary.sick,timeOffDays:summary.timeOff||0,otherAbsenceDays:summary.other,incompleteDays:summary.incomplete,missingDays:summary.missing,months,issues:reportIssuesForRange(`${y}-01-01`,summary.cutoff),summary,vacation};
 }
+function weekReportResult(key){
+ const calendarStart=dateKey(weekStart(key)),calendarEnd=addDays(parseDateKey(calendarStart),6),start=calendarStart<TRACKING_START_DATE?TRACKING_START_DATE:calendarStart,cutoff=endMin(calendarEnd,todayKey()),sum=emptyMetric();
+ const days=cutoff>=start?dateRange(start,cutoff).map(dayResult):[];for(const dr of days)addMetric(sum,dr.metric);
+ const openingBalance=balanceBefore(start),closingBalance=cutoff>=start?balanceThrough(cutoff):openingBalance;
+ return{calendarStart,calendarEnd,start,cutoff,days,openingBalance,closingBalance,targetMinutes:sum.target,workedMinutes:sum.net,pauseMinutes:sum.pause,periodDelta:sum.diff,vacationTaken:sum.vacation,sickDays:sum.sick,timeOffDays:sum.timeOff,otherAbsenceDays:sum.other,incompleteDays:sum.incomplete,missingDays:sum.missing,issues:days.flatMap(d=>d.issues)};
+}
+function buildWeekReportModel(key){const result=weekReportResult(key);return{kind:'week',title:'Wochenbericht '+result.calendarStart+' – '+result.calendarEnd,subtitle:formatDate(result.start,{day:'2-digit',month:'2-digit',year:'numeric'})+' bis '+formatDate(result.cutoff,{day:'2-digit',month:'2-digit',year:'numeric'}),periodLabel:result.calendarStart+'_'+result.calendarEnd,result,issues:result.issues}}
 function buildDayReportModel(k){const result=dayResult(k);return{kind:'day',title:`Tagesbericht ${formatDate(k,{day:'2-digit',month:'2-digit',year:'numeric'})}`,subtitle:formatDate(k),periodLabel:formatDate(k,{day:'2-digit',month:'2-digit',year:'numeric'}),result,issues:result.issues}}
 function buildMonthReportModel(y,m){const result=monthResult(y,m),title=new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric'}).format(new Date(y,m,1));return{kind:'month',title:`Monatsbericht ${title}`,subtitle:`${formatDate(result.start,{day:'2-digit',month:'2-digit',year:'numeric'})} bis ${formatDate(result.cutoff,{day:'2-digit',month:'2-digit',year:'numeric'})}`,periodLabel:`${formatDate(result.start,{day:'2-digit',month:'2-digit',year:'numeric'})}–${formatDate(result.cutoff,{day:'2-digit',month:'2-digit',year:'numeric'})}`,result,issues:result.issues}}
 function buildYearReportModel(y){const result=yearResult(y);return{kind:'year',title:`Jahresbericht ${y}`,subtitle:`Jahr ${y}`,periodLabel:String(y),result,issues:result.issues}}
@@ -700,21 +737,27 @@ return{version:APP_VERSION,ok:failures.length===0,generatedAt:new Date().toISOSt
 }
 
 function renderMonthOverview(){
-const now=new Date(),items=[];
+uiState.monthDrill=null;uiState.monthParentYear=null;const now=new Date(),items=[];
 for(let y=now.getFullYear();y>=earliestYear();y--){const maxM=y===now.getFullYear()?now.getMonth():11,minM=y===Number(TRACKING_START_DATE.slice(0,4))?Number(TRACKING_START_DATE.slice(5,7))-1:0;for(let m=maxM;m>=minM;m--)items.push({y,m})}
 $('timesContent').innerHTML=`<div class="period-list">${items.map(({y,m})=>{const s=monthResult(y,m),name=new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric'}).format(new Date(y,m,1)),running=s.cutoff<s.calendarEnd;return `<article class="period-card"><button type="button" onclick="openMonthDetail(${y},${m})"><div class="period-top"><div><h3>${esc(name)}</h3><div class="muted" style="font-size:12px;margin-top:3px">${running?'Stichtag '+formatDate(s.cutoff,{day:'2-digit',month:'2-digit',year:'numeric'}):'Abgeschlossener Monat'}</div></div><div class="period-balance"><span>Monatsdifferenz</span><strong class="${s.diff<0?'red':'green'}">${formatDuration(s.diff)}</strong></div></div><div class="metric-lines"><div class="metric-line"><span>Übertrag aus Vormonat</span><b>${formatDuration(s.opening)}</b></div><div class="metric-line"><span>${running?'Zeitkonto zum Stichtag':'Zeitkonto Monatsende'}</span><b class="${s.closing<0?'red':'green'}">${formatDuration(s.closing)}</b></div><div class="metric-line"><span>Soll / Netto / Pause</span><b>${formatDuration(s.target,{signed:false})} / ${formatDuration(s.net,{signed:false})} / ${formatDuration(s.pause,{signed:false})}</b></div><div class="metric-line"><span>Urlaub / Krankheit / Zeitausgleich / Sonstige</span><b>${formatDayCount(s.vacation)} / ${formatDayCount(s.sick)} / ${formatDayCount(s.timeOff||0)} / ${formatDayCount(s.other)}</b></div><div class="metric-line"><span>Unvollständige Tage</span><b>${s.incomplete}</b></div></div></button></article>`}).join('')}</div>`;
 }
-function openMonthDetail(y,m){uiState.currentView='month';document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='month'));uiState.monthDrill={y,m};const start=`${y}-${pad(m+1)}-01`,end=dateKey(new Date(y,m+1,0,12)),s=monthResult(y,m),name=new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric'}).format(new Date(y,m,1)),running=s.cutoff<s.calendarEnd;
-const rows=s.days.length?s.days.map(d=>{const c=calculateDay(d),first=(d.entries||[]).find(e=>e.type==='in'),last=[...(d.entries||[])].reverse().find(e=>e.type==='out');return `<tr><td class="date-cell">${formatDate(d.date,{day:'2-digit',month:'2-digit',year:'numeric'})}</td><td>${esc(dayStatus(d))}</td><td class="num">${esc(first?.logged||'–')}</td><td class="num">${esc(last?.logged||'–')}</td><td class="num">${Number(d.pauseMinutes)||0}</td><td class="num">${formatDuration(c.net,{signed:false})}</td><td class="num ${c.diff<0?'red':'green'}">${formatDuration(c.diff)}</td><td class="num">${formatDuration(balanceThrough(d.date))}</td><td class="action-cell"><button type="button" class="edit-icon-btn" onclick="openDayEditor('${d.date}')" aria-label="${d.date} bearbeiten">${SVG.edit}</button></td></tr>`}).join(''):`<tr><td colspan="9" class="empty">Keine relevanten Tagesdaten</td></tr>`;
-$('timesContent').innerHTML=`<div class="back-row"><button type="button" onclick="renderMonthOverview()">‹ Alle Monate</button><b>${esc(name)}</b></div><div class="month-detail-summary"><div class="card balance-hero"><span>Monatsdifferenz</span><strong class="${s.diff<0?'red':'green'}">${formatDuration(s.diff)}</strong></div><div class="card balance-hero"><span>${running?'Zeitkonto zum Stichtag':'Zeitkonto Monatsende'}</span><strong class="${s.closing<0?'red':'green'}">${formatDuration(s.closing)}</strong></div></div><div class="table-scroll"><table class="mobile-table"><thead><tr><th class="date-cell">Datum</th><th>Status</th><th class="num">Kommen</th><th class="num">Gehen</th><th class="num">Pause</th><th class="num">Netto</th><th class="num">Diff.</th><th class="num">Zeitkonto</th><th class="action-cell">Aktion</th></tr></thead><tbody>${rows}</tbody></table></div><button type="button" class="secondary-btn" onclick="monthReport(${y},${m})">Monatsbericht öffnen</button>`;
+function openMonthDetail(y,m,parent=null){
+ const first=`${y}-${pad(m+1)}-01`;if(first>todayKey()||first.slice(0,7)<TRACKING_START_DATE.slice(0,7))return;
+ uiState.currentView='month';uiState.monthDrill={y,m};uiState.monthParentYear=parent;uiState.yearDrill=null;uiState.cursorDate=parseDateKey(first<TRACKING_START_DATE?TRACKING_START_DATE:first);document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='month'));updateTimesWeekendControl(false);
+ const s=monthResult(y,m),name=new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric'}).format(new Date(y,m,1));
+ const tiles=reportTiles([['Nettoarbeitszeit',formatDuration(s.workedMinutes,{signed:false})],['Sollzeit',formatDuration(s.targetMinutes,{signed:false})],['Pausen',formatDuration(s.pauseMinutes,{signed:false})],['Monatsdifferenz',formatDuration(s.periodDelta)],['Anfangssaldo',formatDuration(s.openingBalance)],['Zeitkonto',formatDuration(s.closingBalance)]]);
+ const cards=s.days.slice().reverse().map(dr=>{const d=dr.day,c=dr.calc,ins=dr.entries.filter(e=>e.type==='in').map(e=>e.logged).join(', ')||'–',outs=dr.entries.filter(e=>e.type==='out').map(e=>e.logged).join(', ')||'–';
+ return `<article class="card mobile-day-record"><button type="button" class="mobile-day-open" onclick="openDayEditor('${dr.date}')"><span><b>${esc(formatDate(dr.date,{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'}))}</b><small>${esc(dr.status)}${d.absence?' · '+esc(d.absence):''}</small></span><strong class="${c.diff<0?'red':c.diff>0?'green':'neutral'}">${formatDuration(c.diff)}</strong><span aria-hidden="true">›</span></button><div class="mobile-day-facts">${[['Kommen',ins],['Gehen',outs],['Pause (man.)',(Number(d.pauseMinutes)||0)+' Min.'],['Netto',formatDuration(c.net,{signed:false})],['Soll',formatDuration(c.target,{signed:false})],['Zeitkonto',formatDuration(dr.balance)]].map(([label,value])=>`<div><span>${esc(label)}</span><b>${esc(value)}</b></div>`).join('')}</div>${d.note||d.absenceNote?`<p class="mobile-day-note">${esc([d.note,d.absenceNote].filter(Boolean).join(' · '))}</p>`:''}</article>`}).join('');
+ $('timesContent').innerHTML=`<div class="back-row"><button type="button" onclick="${parent?'openYearDetail('+parent+')':'renderMonthOverview();renderTimesContext()'}">‹ ${parent?'Zum Jahr':'Alle Monate'}</button><b>${esc(name)}</b></div><div class="report-tiles">${tiles}</div><h3 class="mobile-report-heading">Tagesübersicht</h3>${cards||'<div class="card">Keine relevanten Tagesdaten</div>'}<button type="button" class="secondary-btn" onclick="monthReport(${y},${m})">Monatsbericht und PDF</button>`;
+ renderTimesContext();updateDayQuickButton();
 }
 function renderYearOverview(){
-const now=new Date(),years=[];for(let y=now.getFullYear();y>=earliestYear();y--)years.push(y);
+uiState.yearDrill=null;const now=new Date(),years=[];for(let y=now.getFullYear();y>=earliestYear();y--)years.push(y);
 $('timesContent').innerHTML=`<div class="period-list">${years.map(y=>{const s=yearResult(y),imported=y<now.getFullYear()?'Geprüftes / archiviertes Jahr':'Aktueller Stand';return `<article class="period-card"><button type="button" onclick="openYearDetail(${y})"><div class="period-top"><div><h3>${y}</h3><div class="muted" style="font-size:12px;margin-top:3px">${imported}</div></div><div class="period-balance"><span>Jahresveränderung</span><strong class="${s.diff<0?'red':'green'}">${formatDuration(s.diff)}</strong></div></div><div class="metric-lines"><div class="metric-line"><span>Übertrag aus dem Vorjahr</span><b>${formatDuration(s.opening)}</b></div><div class="metric-line"><span>Zeitkonto ${y===now.getFullYear()?'zum Stichtag':'Jahresende'}</span><b class="${s.closing<0?'red':'green'}">${formatDuration(s.closing)}</b></div><div class="metric-line"><span>Soll / Netto / Pause</span><b>${formatDuration(s.target,{signed:false})} / ${formatDuration(s.net,{signed:false})} / ${formatDuration(s.pause,{signed:false})}</b></div><div class="metric-line"><span>Urlaub / Krankheit / Zeitausgleich / Sonstige</span><b>${formatDayCount(s.vacation)} / ${formatDayCount(s.sick)} / ${formatDayCount(s.timeOff||0)} / ${formatDayCount(s.other)}</b></div></div></button></article>`}).join('')}</div>`;
 }
 function openYearDetail(y){
-const cards=[];for(let m=11;m>=0;m--){if(y===new Date().getFullYear()&&m>new Date().getMonth())continue;const s=monthResult(y,m),running=s.cutoff<s.calendarEnd;cards.push(`<article class="period-card"><button type="button" onclick="openMonthDetail(${y},${m})"><div class="period-top"><h3>${new Intl.DateTimeFormat('de-DE',{month:'long'}).format(new Date(y,m,1))}</h3><div class="period-balance"><span>Monatsdifferenz</span><strong class="${s.diff<0?'red':'green'}">${formatDuration(s.diff)}</strong></div></div><div class="metric-lines"><div class="metric-line"><span>${running?'Zeitkonto zum Stichtag':'Zeitkonto Monatsende'}</span><b>${formatDuration(s.closing)}</b></div><div class="metric-line"><span>Netto / Soll</span><b>${formatDuration(s.net,{signed:false})} / ${formatDuration(s.target,{signed:false})}</b></div></div></button></article>`)}
-$('timesContent').innerHTML=`<div class="back-row"><button type="button" onclick="renderYearOverview()">‹ Alle Jahre</button><b>${y}</b></div><div class="period-list">${cards.join('')}</div><button type="button" class="secondary-btn" onclick="yearReport(${y})">Jahresbericht öffnen</button>`;
+if(y<earliestYear()||y>new Date().getFullYear())return;uiState.currentView='year';uiState.yearDrill=y;uiState.monthDrill=null;uiState.monthParentYear=null;uiState.cursorDate=parseDateKey(y===earliestYear()?TRACKING_START_DATE:y+'-01-01');document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='year'));updateTimesWeekendControl(false);const cards=[];for(let m=11;m>=0;m--){if(y===new Date().getFullYear()&&m>new Date().getMonth()||y===earliestYear()&&m<Number(TRACKING_START_DATE.slice(5,7))-1)continue;const s=monthResult(y,m),running=s.cutoff<s.calendarEnd;cards.push(`<article class="period-card"><button type="button" onclick="openMonthDetail(${y},${m},${y})"><div class="period-top"><h3>${new Intl.DateTimeFormat('de-DE',{month:'long'}).format(new Date(y,m,1))}</h3><div class="period-balance"><span>Monatsdifferenz</span><strong class="${s.diff<0?'red':'green'}">${formatDuration(s.diff)}</strong></div></div><div class="metric-lines"><div class="metric-line"><span>${running?'Zeitkonto zum Stichtag':'Zeitkonto Monatsende'}</span><b>${formatDuration(s.closing)}</b></div><div class="metric-line"><span>Netto / Soll</span><b>${formatDuration(s.net,{signed:false})} / ${formatDuration(s.target,{signed:false})}</b></div></div></button></article>`)}
+$('timesContent').innerHTML=`<div class="back-row"><button type="button" onclick="renderYearOverview();renderTimesContext()">‹ Alle Jahre</button><b>${y}</b></div><div class="period-list">${cards.join('')}</div><button type="button" class="secondary-btn" onclick="yearReport(${y})">Jahresbericht öffnen</button>`;renderTimesContext();updateDayQuickButton();
 }
 function openSingleEntryEditor(k,index){
 const d=dayObject(k),entry=(d.entries||[])[index];if(!entry)return;
@@ -759,7 +802,7 @@ function modalFocusable(modal){return[...modal.querySelectorAll('button:not([dis
 function trapModalFocus(event){if(event.key!=='Tab')return;const modal=topOpenModal();if(!modal)return;const items=modalFocusable(modal);if(!items.length){event.preventDefault();modal.focus();return}const first=items[0],last=items.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}else if(!modal.contains(document.activeElement)){event.preventDefault();first.focus()}}
 function renderReports(){
 const t=todayKey(),bal=balanceThrough(t);$('reportBalance').textContent=formatDuration(bal);$('reportBalance').className=bal<0?'red':'green';$('reportDay').max=t;$('reportDay').value=t;$('reportMonth').max=t.slice(0,7);$('reportMonth').value=t.slice(0,7);
-const years=[];for(let y=new Date().getFullYear();y>=earliestYear();y--)years.push(`<option value="${y}">${y}</option>`);$('reportYear').innerHTML=years.join('');$('chartYear').innerHTML=years.join('');if(!$('chartYear').value)$('chartYear').value=String(new Date().getFullYear());renderOvertimeChart();renderVacationOverview();renderBackupReminder();
+const years=[];for(let y=new Date().getFullYear();y>=earliestYear();y--)years.push(`<option value="${y}">${y}</option>`);const oldYear=$('chartYear').value;$('reportYear').innerHTML=years.join('');$('chartYear').innerHTML=years.join('');$('chartYear').value=years.some(o=>o.includes(`value="${oldYear}"`))?oldYear:String(new Date().getFullYear());renderOvertimeChart();renderVacationOverview();renderBackupReminder();
 }
 function setChartMode(mode){uiState.chartMode=mode;uiState.chartSelection=null;try{sessionStorage.setItem('arbeitszeit-chart-mode',mode)}catch(_e){}renderOvertimeChart()}
 function chartSelect(kind,key){uiState.chartSelection={kind,key};renderOvertimeChart()}
@@ -807,9 +850,9 @@ const sm=picked.summary,delta=uiState.chartMode==='month'?sm.periodDelta:sm.annu
 }
 function refreshAllDerivedViews(){
 renderToday();
-if($('times').classList.contains('active'))renderTimes();
-if($('reports').classList.contains('active'))renderReports();
-if($('settings').classList.contains('active'))renderSettings();
+if($('times').classList.contains('active')){renderReports();renderTimes()}
+if($('reports').classList.contains('active'))renderVacationOverview();
+if($('settings').classList.contains('active'))renderSettings();renderBackupReminder();
 }
 function formatContextDate(k){return formatDate(k,{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'})}
 
@@ -1013,7 +1056,7 @@ if(!pageStyle){pageStyle=document.createElement('style');pageStyle.id='dynamicPr
 pageStyle.textContent=type==='day'?'@media print{@page{size:A4 portrait;margin:13mm}}':'@media print{@page{size:A4 landscape;margin:8mm}}';
 $('printPreview').classList.add('open');$('printPreview').setAttribute('aria-hidden','false');document.body.classList.add('preview-open');$('printPreview').scrollTop=0;
 }
-function closePrintPreview(){$('printPreview').classList.remove('open');$('printPreview').setAttribute('aria-hidden','true');document.body.classList.remove('preview-open')}
+function closePrintPreview(){$('printPreview').classList.remove('open');$('printPreview').setAttribute('aria-hidden','true');if(!$('mobileReport').classList.contains('open'))document.body.classList.remove('preview-open')}
 
 function init(){
 document.title=`Arbeitszeit PWA · Version ${APP_VERSION}`;
@@ -1032,7 +1075,7 @@ $('headerWeekendToggle')?.addEventListener('change',event=>{state.settings.showW
 $('cancelCommentBtn').addEventListener('click',cancelCommentEditor);$('applyCommentBtn').addEventListener('click',applyCommentEditor);
 $('saveSingleEntry').addEventListener('click',saveSingleEntry);$('deleteSingleEntry').addEventListener('click',deleteSingleEntry);$('openFullDayFromEntry').addEventListener('click',openFullDayFromSingleEntry);$('singleEntryActual').addEventListener('input',event=>{$('singleEntryLogged').value=roundLogged(event.target.value,$('singleEntryType').value)});$('singleEntryType').addEventListener('change',()=>{if($('singleEntryActual').value)$('singleEntryLogged').value=roundLogged($('singleEntryActual').value,$('singleEntryType').value)});
 $('dayReportBtn').addEventListener('click',()=>{const k=$('reportDay').value||todayKey();if(k>todayKey()){$('reportDay').value=todayKey();showToast('Tagesberichte sind nur bis heute möglich');return}dayReport(k)});
-$('monthReportBtn').addEventListener('click',()=>openMobileReport('month'));
+$('monthReportBtn').addEventListener('click',()=>openMobileReport('month'));$('timesContextReport').addEventListener('click',openContextReport);$('timesJumpDate').addEventListener('change',e=>openTimesDate(e.target.value));$('chartOpenPeriod').addEventListener('click',openChartPeriod);$('mobileReportBrowser').addEventListener('click',()=>showReportPresentation(uiState.mobilePresentation||currentMobilePresentation()));$('vacationAddNew').addEventListener('click',()=>{const y=Number($('vacationYear').value)||new Date().getFullYear();openNewAbsence('vacation',y===new Date().getFullYear()?todayKey():y===earliestYear()?TRACKING_START_DATE:y+'-01-01')});
 $('yearReportBtn').addEventListener('click',()=>openMobileReport('year'));
 $('chartMonthMode').addEventListener('click',()=>setChartMode('month'));$('chartYearMode').addEventListener('click',()=>setChartMode('year'));$('chartHistoryMode').addEventListener('click',()=>setChartMode('history'));$('chartYear').addEventListener('change',()=>{uiState.chartSelection=null;renderOvertimeChart()});
 $('closeMobileReport').addEventListener('click',closeMobileReport);$('mobileReportPrev').addEventListener('click',()=>shiftMobileReport(-1));$('mobileReportNext').addEventListener('click',()=>shiftMobileReport(1));$('mobileReportPrint').addEventListener('click',printMobileReport);$('mobileReportShare').addEventListener('click',shareMobileReportPdf);$('closePrintPreview').addEventListener('click',closePrintPreview);$('printReportBtn').addEventListener('click',printCurrentReport);$('printBrowserBtn').addEventListener('click',()=>window.print());
@@ -1462,12 +1505,13 @@ function dayCockpitFutureLabel(key,d){
 }
 function dayCockpitMenuHtml(){
   const key=$('editDate').value,d=uiState.dayCardDraft||{},hasBookings=(d.entries||[]).length||Number(d.pauseMinutes),hasImport=!!IMPORTED_BY_DATE[key],reviewed=!!d.workdayIssueReview,issue=workdayIssueForDate(key,{includeReviewed:true});
-  return `${hasBookings?'<button role="menuitem" data-day-menu="clear" class="danger">Buchungen und Pause löschen</button>':''}${hasImport?'<button role="menuitem" data-day-menu="restore">Ursprüngliche Importdaten wiederherstellen</button>':''}${reviewed?'<button role="menuitem" data-day-menu="unreview">Prüfstatus zurücknehmen</button>':issue?'<button role="menuitem" data-day-menu="review">Prüfstatus setzen</button>':''}${!hasBookings&&!hasImport&&!reviewed&&!issue?'<div class="day-menu-empty">Keine weiteren Aktionen verfügbar</div>':''}`;
+  return `<button role="menuitem" data-day-menu="report">Tagesbericht und PDF</button>${hasBookings?'<button role="menuitem" data-day-menu="clear" class="danger">Buchungen und Pause löschen</button>':''}${hasImport?'<button role="menuitem" data-day-menu="restore">Ursprüngliche Importdaten wiederherstellen</button>':''}${reviewed?'<button role="menuitem" data-day-menu="unreview">Prüfstatus zurücknehmen</button>':issue?'<button role="menuitem" data-day-menu="review">Prüfstatus setzen</button>':''}`;
 }
 function closeDayCockpitMenu(){const pop=$('dayMenuPopover'),btn=$('dayMenuButton');if(pop)pop.hidden=true;if(btn)btn.setAttribute('aria-expanded','false')}
 function renderDayCockpitMenu(){const pop=$('dayMenuPopover');if(!pop)return;pop.innerHTML=dayCockpitMenuHtml();pop.querySelectorAll('[data-day-menu]').forEach(button=>button.addEventListener('click',()=>handleDayCockpitMenu(button.dataset.dayMenu)))}
 function handleDayCockpitMenu(action){
   closeDayCockpitMenu();const key=$('editDate').value;
+  if(action==='report'){if(dayCardIsDirty()||dayCockpitPendingDirty()){showToast('Bitte den Tag zuerst speichern oder die Änderungen verwerfen.');return}if(key>todayKey()){showToast('Tagesberichte sind nur bis heute möglich.');return}closeModal('dayModal');dayReport(key);return}
   if(action==='clear'){dayCardAskConfirm({title:'Buchungen und Pause löschen?',message:'Abwesenheit und Kommentar bleiben erhalten. Die Änderung wird erst mit „Tag speichern“ dauerhaft.',confirmLabel:'Löschen',onConfirm:()=>{uiState.dayCardDraft.entries=[];uiState.dayCardDraft.pauseMinutes=0;if(IMPORTED_BY_DATE[key])uiState.dayCardDraft.importCleared=true;uiState.dayCockpit.inlineIndex=null;renderDayCard()}});return}
   if(action==='restore'){dayCardAskConfirm({title:'Importdaten wiederherstellen?',message:'Vorgemerkte lokale Änderungen dieses Tages werden durch die ursprünglichen Importdaten ersetzt.',confirmLabel:'Wiederherstellen',danger:false,onConfirm:()=>{uiState.dayCardDraft=clone(IMPORTED_BY_DATE[key]);uiState.dayCardOriginal=clone(dayObject(key));uiState.dayCockpit={inlineIndex:null,panel:null};renderDayCard()}});return}
   if(action==='unreview'){delete uiState.dayCardDraft.workdayIssueReview;renderDayCard();return}
@@ -1590,14 +1634,14 @@ function weekDayStatusClass(d,status){
   return'neutral';
 }
 function renderWeekView(k){
-  const currentStart=weekStart(todayKey());let start=weekStart(k);if(start>currentStart)start=currentStart;uiState.cursorDate=new Date(start);const force=weekHasWeekendData(start),show=state.settings.showWeekends||force,count=show?7:5,days=[],isCurrent=dateKey(start)===dateKey(currentStart);
+  const currentStart=weekStart(todayKey());let start=weekStart(k);if(start>currentStart)start=currentStart;if(start<weekStart(TRACKING_START_DATE))start=weekStart(TRACKING_START_DATE);uiState.cursorDate=new Date(start);const force=weekHasWeekendData(start),show=state.settings.showWeekends||force,count=show?7:5,days=[],isCurrent=dateKey(start)===dateKey(currentStart);
   for(let i=0;i<count;i++){
     const dt=new Date(start);dt.setDate(start.getDate()+i);const key=dateKey(dt),d=dayObject(key),c=calculateDay(d),future=key>todayKey();
     let rawStatus=weekDayStatus(d),status=esc(rawStatus),statusClass=weekDayStatusClass(d,rawStatus),action=`openDayEditor('${key}')`,disabled='';
     if(future){rawStatus=concreteAbsenceStatus(d)||dayCockpitFutureLabel(key,d);status=esc(rawStatus);statusClass=concreteAbsenceStatus(d)?'success':'neutral';const code=dayAbsenceCode(d),editable=!!d.absence&&code!=='holiday';action=editable?`openAbsenceEditorForDay('${key}',${d.absenceGroupId?"'group'":"'day'"})`:'';disabled=action?'':'disabled'}
     days.push(`<button type="button" class="week-day-card${future?' future-day':''}" ${disabled} ${action?`onclick="${action}"`:''}><span><b>${formatDate(key,{weekday:'short',day:'2-digit',month:'2-digit'})}</b><small class="week-status ${statusClass}">${status}</small></span><strong class="${future?'neutral':c.diff<0?'red':c.diff>0?'green':'neutral'}">${future?'–':formatDuration(c.diff)}</strong></button>`)
   }
-  const end=new Date(start);end.setDate(start.getDate()+6);$('timesContent').innerHTML=`<div class="week-toolbar"><button type="button" onclick="changeWeek(-1)" aria-label="Vorherige Woche">‹</button><b>${formatDate(dateKey(start),{day:'2-digit',month:'2-digit'})} – ${formatDate(dateKey(end),{day:'2-digit',month:'2-digit',year:'numeric'})}</b><button type="button" onclick="changeWeek(1)" aria-label="Nächste Woche" ${isCurrent?'disabled':''}>›</button></div><div class="week-options week-options-today-only">${isCurrent?'':`<button type="button" class="today-week-btn" onclick="uiState.cursorDate=parseDateKey(todayKey());renderWeekView(todayKey())">Aktuelle Woche</button>`}</div>${force?'<p class="weekend-note">Wochenende wird angezeigt, weil dort Daten vorhanden sind.</p>':''}<div class="week-list">${days.join('')}</div>`;updateTimesWeekendControl(true,force)
+  const end=new Date(start);end.setDate(start.getDate()+6);const w=weekReportResult(dateKey(start));$('timesContent').innerHTML=`<div class="week-toolbar"><button type="button" onclick="changeWeek(-1)" aria-label="Vorherige Woche" ${dateKey(start)<=dateKey(weekStart(TRACKING_START_DATE))?'disabled':''}>‹</button><b>${formatDate(dateKey(start),{day:'2-digit',month:'2-digit'})} – ${formatDate(dateKey(end),{day:'2-digit',month:'2-digit',year:'numeric'})}</b><button type="button" onclick="changeWeek(1)" aria-label="Nächste Woche" ${isCurrent?'disabled':''}>›</button></div><div class="week-options week-options-today-only">${isCurrent?'':`<button type="button" class="today-week-btn" onclick="uiState.cursorDate=parseDateKey(todayKey());renderWeekView(todayKey())">Aktuelle Woche</button>`}</div>${force?'<p class="weekend-note">Wochenende wird angezeigt, weil dort Daten vorhanden sind.</p>':''}<div class="report-tiles">${reportTiles([['Netto',formatDuration(w.workedMinutes,{signed:false})],['Soll',formatDuration(w.targetMinutes,{signed:false})],['Pause',formatDuration(w.pauseMinutes,{signed:false})],['Wochendifferenz',formatDuration(w.periodDelta)]])}</div><div class="week-list">${days.join('')}</div>`;updateTimesWeekendControl(true,force);renderTimesContext()
 }
 
 
@@ -1612,8 +1656,23 @@ function vacationRecordQuotaLabel(r,year){return[...new Set(r.days.map(d=>vacati
 function renderVacationManager(){const host=$('vacationManagerList'),sel=$('vacationManagerYear');if(!host||!sel)return;const year=Number(sel.value)||new Date().getFullYear(),records=vacationRecordsForYear(year);host.innerHTML=records.length?records.map((r,i)=>`<article class="vacation-manager-row"><div><b>${vacationRecordLabel(r)}</b><span>${r.status==='planned'?'Geplant':r.status==='taken'?'Genommen':'Teilweise'} · ${formatVacationDays(r.units)}</span><small class="vacation-quota-source">${esc(vacationRecordQuotaLabel(r,year))}</small>${r.note?`<small>${esc(notePreview(r.note,90))}</small>`:''}</div><div><button type="button" data-vacation-edit="${i}">Bearbeiten</button><button type="button" class="delete" data-vacation-delete="${i}">Löschen</button></div></article>`).join(''):'<div class="vacation-empty">Für dieses Jahr sind keine Urlaube eingetragen.</div>';host.querySelectorAll('[data-vacation-edit]').forEach(b=>b.addEventListener('click',()=>{const r=records[Number(b.dataset.vacationEdit)];closeModal('vacationManagerModal');openAbsenceEditorForDay(r.from,r.days[0].absenceGroupId?'group':'day')}));host.querySelectorAll('[data-vacation-delete]').forEach(b=>b.addEventListener('click',()=>{const r=records[Number(b.dataset.vacationDelete)],scope=r.days[0].absenceGroupId&&r.days.length>1?'group':'day';closeModal('vacationManagerModal');openAbsenceEditorForDay(r.from,scope);setTimeout(()=>deleteAbsenceForDay(r.from,scope),60)}))}
 function vacationReportRows(year){return reportPresentation(buildVacationReportModel(year)).sections[0].rows}
 
-function openMobileReport(type){uiState.mobileReportType=type;const now=new Date();if(type==='month'){const v=$('reportMonth').value||todayKey().slice(0,7);uiState.mobileReportYear=Number(v.slice(0,4));uiState.mobileReportMonth=Number(v.slice(5,7))-1}else uiState.mobileReportYear=Number($('reportYear').value)||now.getFullYear();$('mobileReport').classList.add('open');$('mobileReport').setAttribute('aria-hidden','false');document.body.classList.add('preview-open');renderMobileReport()}
-function shiftMobileReport(delta){if(uiState.mobileReportType==='month'){const d=new Date(uiState.mobileReportYear,uiState.mobileReportMonth+delta,1);if(d>new Date())return;uiState.mobileReportYear=d.getFullYear();uiState.mobileReportMonth=d.getMonth();$('reportMonth').value=`${uiState.mobileReportYear}-${pad(uiState.mobileReportMonth+1)}`}else{const y=uiState.mobileReportYear+delta;if(y>new Date().getFullYear()||y<earliestYear())return;uiState.mobileReportYear=y;$('reportYear').value=String(y)}renderMobileReport()}
+function openMobileReportFor(type,key){
+ uiState.mobileReportType=type;
+ if(type==='day'||type==='week'){uiState.mobileReportDate=type==='week'?dateKey(weekStart(key)):key}
+ else{uiState.mobileReportYear=Number(String(key).slice(0,4));uiState.mobileReportMonth=Number(String(key).slice(5,7))-1||0}
+ $('mobileReport').classList.add('open');$('mobileReport').setAttribute('aria-hidden','false');document.body.classList.add('preview-open');renderMobileReport();document.querySelector('.mobile-report-scroll')?.scrollTo(0,0);
+}
+function openMobileReport(type){
+ const key=type==='month'?$('reportMonth').value||todayKey().slice(0,7):type==='vacation'?$('vacationYear').value||todayKey().slice(0,4):$('reportYear').value||todayKey().slice(0,4);openMobileReportFor(type,key);
+}
+function shiftMobileReport(delta){
+ const t=uiState.mobileReportType;
+ if(t==='day'||t==='week'){
+  const key=addDays(parseDateKey(uiState.mobileReportDate),delta*(t==='week'?7:1)),min=t==='week'?dateKey(weekStart(TRACKING_START_DATE)):TRACKING_START_DATE,max=t==='week'?dateKey(weekStart(todayKey())):todayKey();if(key<min||key>max)return;uiState.mobileReportDate=key;
+ }else if(t==='month'){const d=new Date(uiState.mobileReportYear,uiState.mobileReportMonth+delta,1),key=dateKey(d).slice(0,7);if(key>todayKey().slice(0,7)||key<TRACKING_START_DATE.slice(0,7))return;uiState.mobileReportYear=d.getFullYear();uiState.mobileReportMonth=d.getMonth()}
+ else{const y=uiState.mobileReportYear+delta;if(y>new Date().getFullYear()||y<earliestYear())return;uiState.mobileReportYear=y}
+ renderMobileReport();document.querySelector('.mobile-report-scroll')?.scrollTo(0,0);
+}
 function openTodayQuickCard(){const d=dayObject(todayKey());$('todayQuickPause').value=String(Math.max(0,Number(d.pauseMinutes)||0));$('todayQuickComment').value=d.note||'';openModal('todayQuickModal')}
 function saveTodayQuickCard(){const pause=Number($('todayQuickPause').value);if(!Number.isInteger(pause)||pause<0||pause>1440){showToast('Pause prüfen');return}const k=todayKey(),d=clone(dayObject(k));const calc=calculateDay(d),valid=validateEntries(d.entries),note=$('todayQuickComment').value.trim();if(valid.complete&&valid.plausible&&pause>calc.gross){showToast('Pause darf die Arbeitszeit nicht überschreiten');return}if(pause===(Number(d.pauseMinutes)||0)&&note===(d.note||'')){closeModal('todayQuickModal');return}d.pauseMinutes=pause;d.note=note;d.edited=true;d.modifiedAt=new Date().toISOString();if(!commitUxDay(k,d))return;closeModal('todayQuickModal');refreshAllDerivedViews();showToast('Pause und Kommentar gespeichert')}
 guardedModalIds.add('todayQuickModal');
