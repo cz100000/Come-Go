@@ -231,3 +231,25 @@ body.today-fixed .app{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bot
   #today .today-action-dock{padding-top:5px}
   #today .today-capture{padding-bottom:4px!important}
 }
+
+/* V5.81 – primary action first, unclipped soft button shadow */
+@media screen {
+  /* Outer app remains fixed and clipped. Only the Today screen and dock
+     allow paint overflow, so the button can cast a complete soft shadow
+     into the existing side padding. The timeline remains its own scrollport. */
+  #today.active{overflow:visible!important}
+  #today .today-action-dock,#today .today-action-dock .punch-grid{
+    overflow:visible!important;
+  }
+  #today .today-action-dock .punch-btn:not(.pressed):not(.is-pressed){
+    box-shadow:0 3px 4px rgba(26,42,62,.13),0 7px 12px -3px rgba(26,42,62,.16)!important;
+  }
+  #today .today-action-dock .punch-btn:disabled:not(.pressed):not(.is-pressed){
+    box-shadow:0 2px 4px rgba(26,42,62,.06),0 6px 10px -3px rgba(26,42,62,.08)!important;
+  }
+  #today .today-action-dock .punch-btn.pressed,
+  #today .today-action-dock .punch-btn.is-pressed{
+    box-shadow:0 1px 2px rgba(26,42,62,.11),0 3px 5px -2px rgba(26,42,62,.10)!important;
+  }
+  #today .today-action-dock .today-secondary-actions{position:relative;z-index:1}
+}
