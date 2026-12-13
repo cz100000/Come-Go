@@ -1,6 +1,7 @@
 // V5.91 synthetic rollover regression; run: node tests/year-rollover-v591.cjs
 // Optional private reference backup path: node tests/year-rollover-v591.cjs /path/to/backup.json
 const fs=require('node:fs'),path=require('node:path');
+const {TextEncoder,TextDecoder}=require('node:util');
 const app=fs.readFileSync(path.join(__dirname,'..','app.js'),'utf8'),report=fs.readFileSync(path.join(__dirname,'..','reporting.js'),'utf8');
 const copy=v=>JSON.parse(JSON.stringify(v));
 const initial=process.argv[2]?JSON.parse(fs.readFileSync(process.argv[2],'utf8')).state:{days:{},settings:{targetMinutes:468,targetRules:[{from:'2022-11-01',minutes:468}],holidayRegionRules:[{from:'2022-11-01',region:'HE'}],vacationEntitlements:{2026:{days:30,carryover:0}},freeChristmasEve:true,freeNewYearsEve:true,importDataVersion:5,startBalanceMinutes:0}};
@@ -12,7 +13,7 @@ class MockBlob{constructor(parts,opts){this.parts=parts;this.type=opts?.type}}cl
 const setDate=d=>now=d+'T12:00:00';
 const hooks={open:id=>{opened=id;opens++},close:()=>{opened=null},refresh:()=>refreshes++,toast:s=>notices.push(s)};
 const code="const IMPORTED=[],IMPORTED_BY_DATE={};\n"+app.replace("let state=loadState();","let state=providedState;")+"\n"+report+"\nopenModal=hooks.open;closeModal=hooks.close;refreshAllDerivedViews=hooks.refresh;showToast=hooks.toast;hideToast=()=>{};return {state,yearResult,dayResult,overallResult88,createBackupPayload,validateBackupEnvelope,migrateState,loadState,runReportConsistencyTests,vacationYearOptions,vacationResultForYear,buildVacationReportModel,buildYearReportModel,reportPresentation,pdfReportPages,mobileReportHtml,makeWorkbook,weekReportResult,isoWeekLabel,recordCarry91,carryProposal91,carryStatus91,recordCarryExpiry91,expirySignature91,rollover91,rolloverTick91,requestCloseModal,confirmCarry91,ensureHolidayYears};";
-const a=new Function("providedState","document","Date","localStorage","console","hooks","Blob","File",code)(copy(initial),doc,D,{getItem:k=>storage.get(k)??null,setItem:(k,v)=>{if(fail)throw Error('quota');storage.set(k,String(v))},removeItem:k=>storage.delete(k)},{error(){},warn(){},log(){}},hooks,MockBlob,MockFile);
+const a=new Function("providedState","document","Date","localStorage","console","hooks","Blob","File","TextEncoder",code)(copy(initial),doc,D,{getItem:k=>storage.get(k)??null,setItem:(k,v)=>{if(fail)throw Error('quota');storage.set(k,String(v))},removeItem:k=>storage.delete(k)},{error(){},warn(){},log(){}},hooks,MockBlob,MockFile,TextEncoder);
 const check=(v,m)=>{if(!v)throw Error(m);console.log('PASS '+m)},vac=(k,half=false)=>a.state.days[k]={date:k,entries:[],pauseMinutes:0,absence:'Urlaub',absenceCode:'vacation',absenceDuration:half?'half':'full',holiday:null};
 const E=id=>doc.getElementById(id);
 const before=JSON.stringify(a.state.days),baseline=a.overallResult88().closingBalance;
