@@ -7,12 +7,12 @@
 <meta content="#f7f8fb" name="theme-color"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/>
 <meta content="default" name="apple-mobile-web-app-status-bar-style"/>
-<meta content="Arbeitszeit 5.84" name="apple-mobile-web-app-title"/>
-<link href="manifest.webmanifest?v=5.84" rel="manifest"/>
+<meta content="Arbeitszeit 5.85" name="apple-mobile-web-app-title"/>
+<link href="manifest.webmanifest?v=5.85" rel="manifest"/>
 <link href="icon-v584-180.png" rel="apple-touch-icon" sizes="180x180"/>
 <link href="icon-v584-192.png" rel="icon" sizes="192x192" type="image/png"/>
-<title>Arbeitszeit PWA · Version 5.84</title>
-<link href="./app.css?v=5.84" rel="stylesheet"/>
+<title>Arbeitszeit PWA · Version 5.85</title>
+<link href="./app.css?v=5.85" rel="stylesheet"/>
 </head>
 <body class="today-fixed">
 <main class="app">
@@ -47,27 +47,23 @@
 </section>
 </section>
 <section aria-label="Zeiten" class="screen" id="times">
-<header class="page-header times-page-header"><div><h1>Zeiten</h1><div class="sub">Woche, Monat und Jahr</div></div><label class="weekend-switch times-header-weekend" id="timesHeaderWeekend"><span>Wochenende</span><input aria-label="Wochenende anzeigen" id="headerWeekendToggle" type="checkbox"/><i aria-hidden="true"></i></label></header>
+<header class="page-header times-page-header"><div><h1>Zeiten</h1><div class="sub">Arbeitszeit und Zeitkonto</div></div><label class="weekend-switch times-header-weekend" id="timesHeaderWeekend"><span>Wochenende</span><input aria-label="Wochenende anzeigen" id="headerWeekendToggle" type="checkbox"/><i aria-hidden="true"></i></label></header>
 <button aria-live="polite" class="times-open-workdays" hidden id="timesOpenWorkdays" type="button">
 <span aria-hidden="true" class="times-open-icon">!</span>
 <span class="times-open-copy"><b id="timesOpenWorkdaysTitle">Offene Arbeitstage</b><small>Antippen, um die Tage zu prüfen</small></span>
 <span aria-hidden="true" class="times-open-chev">›</span>
 </button>
+<div class="card balance-hero"><span>Aktueller Zeitkontostand</span><strong id="reportBalance">–</strong></div><button type="button" id="backupReminder578" class="report-entry backup-reminder578" hidden><span><b>Datensicherung empfohlen</b><small>Neue Daten seit der letzten bestätigten Sicherung</small></span><span class="chev">›</span></button>
 <div class="segmented" role="tablist">
 <button data-view="day" type="button" hidden aria-hidden="true" tabindex="-1">Tag</button>
 <button class="active" data-view="week" type="button">Woche</button>
 <button data-view="month" type="button">Monat</button>
 <button data-view="year" type="button">Jahr</button>
+<button data-view="history" type="button">Verlauf</button>
 </div>
+<div class="times-context-bar"><button type="button" id="timesContextReport" class="secondary-btn">Bericht und PDF</button><label class="times-date-jump"><span>Datum öffnen</span><input id="timesJumpDate" type="date" aria-label="Tag auswählen"></label></div>
 <div id="timesContent"></div>
-<button aria-label="Eintrag für den angezeigten Tag öffnen" class="quick-add-btn floating-quick-add times-floating-quick" hidden="" id="timesQuickAddBtn" type="button"><span aria-hidden="true" class="plus-glyph"></span></button>
-</section>
-<section aria-label="Auswertung" class="screen" id="reports">
-<header class="page-header"><div><h1>Auswertung</h1><div class="sub">Berichte, Exporte und Sicherung</div></div></header>
-<div class="card balance-hero"><span>Aktueller Zeitkontostand</span><strong id="reportBalance">–</strong></div>
-<button type="button" id="shadowOpen" class="report-entry shadow-entry"><span><b>Mindestpausen – Vergleichsrechnung</b><small>Tatsächliche und hypothetische Arbeitszeit</small></span><span class="chev">›</span></button>
-<button type="button" id="backupReminder578" class="report-entry backup-reminder578" hidden><span><b>Datensicherung empfohlen</b><small>Neue Daten seit der letzten bestätigten Sicherung</small></span><span class="chev">›</span></button>
-<section aria-labelledby="overtimeTitle" class="card overtime-card">
+<div id="timesChartArea"><section aria-labelledby="overtimeTitle" class="card overtime-card">
 <div class="overtime-head">
 <div class="overtime-title-row"><h2 class="card-title" id="overtimeTitle">Verlauf</h2><div aria-label="Diagrammansicht" class="chart-toggle" role="group"><button class="active" id="chartMonthMode" type="button">Monat</button><button id="chartYearMode" type="button">Jahr</button><button id="chartHistoryMode" type="button">Verlauf</button></div></div>
 <p id="chartSubtitle">Verlauf des gesamten Zeitkontostands</p>
@@ -75,7 +71,19 @@
 <div class="chart-filter"><label for="chartYear">Jahr</label><select id="chartYear"></select><span class="chart-period-display" id="chartHistoryRange" hidden>Zeitraum 2022–2026</span></div>
 <div aria-label="Überstundengrafik" class="overtime-chart" id="overtimeChart" role="img"></div>
 <div aria-live="polite" class="chart-detail" id="chartDetail"></div>
+</section><button class="report-entry" id="chartOpenPeriod" type="button"><span><b>Ausgewählten Zeitraum öffnen</b><small>Arbeitszeiten und Korrekturen</small></span><span class="chev">›</span></button><button type="button" id="shadowOpen" class="report-entry shadow-entry"><span><b>Mindestpausen – Vergleichsrechnung</b><small>Tatsächliche und hypothetische Arbeitszeit</small></span><span class="chev">›</span></button></div>
+<div hidden><div class="card report-card">
+<h2 class="card-title">Berichte und PDF</h2>
+<div class="report-controls"><div class="report-date-shell"><input aria-label="Datum für Tagesbericht" id="reportDay" type="date"/></div><button id="dayReportBtn" type="button">Tagesbericht</button></div>
+<button class="report-entry" id="monthReportBtn" type="button"><span aria-hidden="true" class="report-icon"><svg class="icon" viewbox="0 0 24 24"><rect height="15" rx="2" width="16" x="4" y="5"></rect><path d="M8 3v4M16 3v4M4 9h16M8 13h2M14 13h2M8 17h2M14 17h2"></path></svg></span><span><b>Monatsbericht</b><small>Detaillierter Bericht und PDF</small></span><span class="chev">›</span></button>
+<button class="report-entry" id="yearReportBtn" type="button"><span aria-hidden="true" class="report-icon"><svg class="icon" viewbox="0 0 24 24"><rect height="15" rx="2" width="16" x="4" y="5"></rect><path d="M8 3v4M16 3v4M4 9h16M8 13h8M8 17h8"></path></svg></span><span><b>Jahresbericht</b><small>Detaillierter Bericht und PDF</small></span><span class="chev">›</span></button>
+
+<input hidden="" id="reportMonth" type="month"/><select hidden="" id="reportYear"></select>
+</div></div>
+<button aria-label="Eintrag für den angezeigten Tag öffnen" class="quick-add-btn floating-quick-add times-floating-quick" hidden="" id="timesQuickAddBtn" type="button"><span aria-hidden="true" class="plus-glyph"></span></button>
 </section>
+<section aria-label="Urlaub" class="screen" id="reports">
+<header class="page-header"><div><h1>Urlaub</h1><div class="sub">Urlaubskonto, Planung und Nachweise</div></div></header>
 <section aria-labelledby="vacationOverviewTitle" class="card vacation-overview-card">
 <div class="vacation-overview-head"><div><h2 class="card-title" id="vacationOverviewTitle">Urlaub</h2></div><select aria-label="Urlaubsjahr" id="vacationYear"></select></div>
 <div class="vacation-quota-summary" id="vacationQuotaSummary"></div><div class="vacation-guard" id="vacationGuard"></div><div class="vacation-chart-legend" aria-hidden="true"><span><i class="taken"></i>Genommen</span><span><i class="planned"></i>Geplant</span><span><i class="remaining"></i>Verfügbar</span></div>
@@ -83,21 +91,9 @@
 <div aria-live="polite" class="vacation-detail" id="vacationDetail"></div>
 <button class="dialog-action dialog-action-secondary vacation-manage-btn" id="openVacationManager" type="button">Alle Urlaube anzeigen</button>
 </section>
-<div class="card report-card">
-<h2 class="card-title">Berichte und PDF</h2>
-<div class="report-controls"><div class="report-date-shell"><input aria-label="Datum für Tagesbericht" id="reportDay" type="date"/></div><button id="dayReportBtn" type="button">Tagesbericht</button></div>
-<button class="report-entry" id="monthReportBtn" type="button"><span aria-hidden="true" class="report-icon"><svg class="icon" viewbox="0 0 24 24"><rect height="15" rx="2" width="16" x="4" y="5"></rect><path d="M8 3v4M16 3v4M4 9h16M8 13h2M14 13h2M8 17h2M14 17h2"></path></svg></span><span><b>Monatsbericht</b><small>Detaillierter Bericht und PDF</small></span><span class="chev">›</span></button>
-<button class="report-entry" id="yearReportBtn" type="button"><span aria-hidden="true" class="report-icon"><svg class="icon" viewbox="0 0 24 24"><rect height="15" rx="2" width="16" x="4" y="5"></rect><path d="M8 3v4M16 3v4M4 9h16M8 13h8M8 17h8"></path></svg></span><span><b>Jahresbericht</b><small>Detaillierter Bericht und PDF</small></span><span class="chev">›</span></button>
+<div class="card report-card"><h2 class="card-title">Urlaubsverwaltung</h2><button class="report-entry" id="vacationAddNew" type="button"><span><b>Urlaub eintragen</b><small>Neuen Zeitraum erfassen</small></span><span class="chev">›</span></button>
 <button class="report-entry" id="vacationReportBtn" type="button"><span aria-hidden="true" class="report-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M7 4h10v16H7z"></path><path d="M9 8h6M9 12h6M9 16h4"></path></svg></span><span><b>Urlaubsbericht</b><small>Jahresbericht und PDF zum Urlaub</small></span><span class="chev">›</span></button>
-<input hidden="" id="reportMonth" type="month"/><select hidden="" id="reportYear"></select>
-</div>
-<div class="action-list">
-<button class="action-row" id="shareBackupBtn" type="button"><span class="icon-wrap"><svg class="icon" viewbox="0 0 24 24"><path d="M12 16V4M8 8l4-4 4 4M5 12v8h14v-8"></path></svg></span><span><b>Datensicherung und Excel</b><small>JSON und Excel separat sichern oder teilen</small></span><span class="chev">›</span></button>
-
-<button class="action-row" id="jsonRestoreBtn" type="button"><span class="icon-wrap"><svg class="icon" viewbox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5M4 4v4.5h4.5"></path></svg></span><span><b>Sicherung wiederherstellen</b><small>JSON-Datei prüfen und einlesen</small></span><span class="chev">›</span></button>
-<input accept="application/json" hidden="" id="restoreFile" type="file"/>
-</div>
-</section>
+</div></section>
 <section aria-label="Einstellungen" class="screen" id="settings">
 <header class="page-header"><div><h1>Einstellungen</h1><div class="sub">Persönliche Angaben, Arbeitszeit und App</div></div></header>
 <section aria-labelledby="settingsPersonalTitle" class="settings-topic-card card">
@@ -163,12 +159,18 @@
 <strong aria-label="Anwendungsversion" class="settings-status-value" id="appVersion"></strong>
 </div>
 </section>
+<section class="settings-topic-card card" aria-labelledby="settingsBackupTitle"><h2 id="settingsBackupTitle" class="settings-topic-title">Datensicherung und Export</h2><div class="action-list">
+<button class="action-row" id="shareBackupBtn" type="button"><span class="icon-wrap"><svg class="icon" viewbox="0 0 24 24"><path d="M12 16V4M8 8l4-4 4 4M5 12v8h14v-8"></path></svg></span><span><b>Datensicherung und Excel</b><small>JSON und Excel separat sichern oder teilen</small></span><span class="chev">›</span></button>
+
+<button class="action-row" id="jsonRestoreBtn" type="button"><span class="icon-wrap"><svg class="icon" viewbox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5M4 4v4.5h4.5"></path></svg></span><span><b>Sicherung wiederherstellen</b><small>JSON-Datei prüfen und einlesen</small></span><span class="chev">›</span></button>
+<input accept="application/json" hidden="" id="restoreFile" type="file"/>
+</div></section>
 </section>
 </main>
 <nav aria-label="Hauptnavigation" class="tabbar">
 <button class="active" data-screen="today" type="button"><svg class="icon" viewbox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-6v-6H9v6H3z"></path></svg><span>Heute</span></button>
 <button data-screen="times" type="button"><span class="tab-icon-wrap"><svg class="icon" viewbox="0 0 24 24"><circle cx="10" cy="10" r="7"></circle><path d="M10 6v4l3 2M15.5 15.5 20 20"></path></svg></span><span class="times-nav-label">Zeiten <span aria-label="Offene Arbeitstage" class="times-nav-badge" hidden id="timesOpenBadge"></span></span></button>
-<button data-screen="reports" type="button"><svg class="icon" viewbox="0 0 24 24"><path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"></path></svg><span>Auswertung</span></button>
+<button data-screen="reports" type="button"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5m0-14.2-1.5 1.5M6.4 17.6l-1.5 1.5"/></svg><span>Urlaub</span></button>
 <button data-screen="settings" type="button"><svg class="icon" viewbox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"></path></svg><span>Einstellungen</span></button>
 </nav>
 <div aria-labelledby="dayModalTitle" aria-modal="true" class="modal" id="dayModal" role="dialog">
@@ -333,7 +335,7 @@
 </header>
 <div class="mobile-report-scroll">
 <div class="mobile-period-nav"><button aria-label="Vorheriger Zeitraum" id="mobileReportPrev" type="button">‹</button><strong id="mobileReportPeriod"></strong><button aria-label="Nächster Zeitraum" id="mobileReportNext" type="button">›</button></div>
-<div id="mobileReportContent"></div>
+<div id="mobileReportContent"></div><div class="mobile-report-bottom"><button id="mobileReportBrowser" class="secondary-btn" type="button">A4-Druckvorschau / Browser-Druck</button></div>
 </div>
 </section>
 <section aria-hidden="true" class="print-preview" id="printPreview">
@@ -371,8 +373,8 @@
 <div class="modal" id="missingBookingModal" role="dialog" aria-modal="true" aria-labelledby="missingBookingTitle"><div class="sheet unified-card-shell"><div class="unified-card-head"><span class="unified-card-head-spacer"></span><div class="unified-card-title-wrap"><h2 id="missingBookingTitle">Buchung ergänzen</h2><div class="unified-card-context" id="missingBookingContext"></div></div><button type="button" class="close-btn" data-close="missingBookingModal" aria-label="Schließen">×</button></div><div class="unified-card-body"><p id="missingBookingExisting"></p><div class="field" id="missingInField"><label for="missingIn">Kommen – tatsächlich</label><input id="missingIn" type="time"></div><div class="field"><label for="missingOut">Gehen – tatsächlich</label><input id="missingOut" type="time"></div><small>Die dokumentierte Uhrzeit wird nach der bestehenden 5-Minuten-Regel berechnet. Keine Zeit wird automatisch vorgeschlagen.</small><p class="unified-inline-error" id="missingBookingError" role="alert" hidden></p></div><div class="unified-card-footer"><button type="button" class="cancel" data-close="missingBookingModal">Abbrechen</button><button type="button" class="save" id="saveMissingBooking">Speichern</button></div></div></div>
 <div class="modal" id="shadowModal" role="dialog" aria-modal="true" aria-labelledby="shadowTitle"><div class="sheet unified-card-shell"><div class="unified-card-head"><span class="unified-card-head-spacer"></span><div class="unified-card-title-wrap"><h2 id="shadowTitle">Mindestpausenvergleich</h2><div class="unified-card-context">Unverbindliche Schattenrechnung</div></div><button type="button" class="close-btn" data-close="shadowModal" aria-label="Schließen">×</button></div><div class="unified-card-body"><div class="field"><label for="shadowPeriod">Zeitraum</label><select id="shadowPeriod"><option value="all">Gesamte Beschäftigungsdauer</option><option value="day">Tag</option><option value="week">Woche</option><option value="month">Monat</option><option value="year">Jahr</option></select></div><div class="field" id="shadowDateField" hidden><label for="shadowDate">Bezugsdatum</label><input id="shadowDate" type="date" min="2022-11-01"></div><div id="shadowResults"></div><p class="shadow-disclaimer">Die dokumentierte Nettoarbeitszeit bestimmt die Vergleichsstufe (über 6 h: 30 Min., über 9 h: 45 Min.). Bereits erfasste Pausen werden angerechnet. Historische Zeiten und reguläre Berichte bleiben unverändert. Pausenlage und Mindestabschnitte sind nicht vollständig rekonstruierbar; kein Nachweis gesetzlicher Pauseneinhaltung. Offene Tage werden nicht hypothetisch gekürzt. Tageswerte unter „Heute“ können vorläufig sein.</p></div><div class="unified-card-footer"><button class="cancel" data-close="shadowModal" type="button">Schließen</button><button class="save" id="shadowPdf" type="button">PDF teilen</button></div></div></div>
 <script src="./imported-data.js"></script>
-<script src="./private-seed.js?v=5.84"></script>
-<script src="./app.js?v=5.84"></script>
-<script src="./reporting.js?v=5.84"></script>
+<script src="./private-seed.js?v=5.85"></script>
+<script src="./app.js?v=5.85"></script>
+<script src="./reporting.js?v=5.85"></script>
 </body>
 </html>
