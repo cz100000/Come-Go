@@ -1,3 +1,8 @@
+## V5.78 – 13.12.2026
+- Vier situationsabhängige Heute-Widgets; feste Navigationsleiste; direkte Bearbeitung, Rückgängig und schnelle Nachbuchung.
+- Getrennte Mindestpausen-Vergleichsrechnung mit eigenständigem PDF, Sicherungserinnerung, keine Änderungen an regulärer Berechnung oder privaten Daten.
+- Automatisierte Berichts-, Daten-, UX- und Cache-Regression siehe AENDERUNGEN_V5_78.md; iPhone-Abnahme offen.
+
 # Come-Go / Arbeitszeit-PWA – Änderungsverzeichnis
 
 Technische Referenz für Weiterentwicklung und Regressionstests. Personenbezogene Referenzdaten, individuelle Kontostände, Sicherungsdateien und Freischaltcodes gehören nicht in dieses öffentliche Dokument. Die vollständige interne Änderungs- und Datenmigrationsakte trägt den Dateinamen `PWA_Aenderungsakte_2026-12-12_V5.73-V5.75.md` und wird außerhalb des Repositorys archiviert.
