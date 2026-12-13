@@ -4,7 +4,7 @@ const STORAGE_BACKUP_KEYS=[1,2,3].map(n=>`${STORAGE_KEY}-backup-${n}`);
 const STORAGE_CORRUPT_KEY=STORAGE_KEY+'-corrupt';
 const BACKUP_FORMAT='arbeitszeit-pwa-backup';
 const TRACKING_START_DATE='2022-11-01';
-const APP_VERSION='5.78';
+const APP_VERSION='5.79';
 const BASE_TARGET_MINUTES=468;
 const CURRENT_SCHEMA=14;
 const IMPORT_DATA_VERSION=5;
@@ -154,7 +154,7 @@ for(const d of Object.values(migrated.days)){const generatedName=computedHoliday
 if(!s.vacationEntitlements||typeof s.vacationEntitlements!=='object'||Array.isArray(s.vacationEntitlements))s.vacationEntitlements={};
 for(const [year,value] of Object.entries(s.vacationEntitlements)){if(!/^\d{4}$/.test(year)||!value||typeof value!=='object'){delete s.vacationEntitlements[year];continue}let days=Math.max(0,Number(value.days)||0),carryover=Math.max(0,Number(value.carryover)||0),corrected=false;if(days>60){days=30;corrected=true}if(carryover>60){carryover=0;corrected=true}s.vacationEntitlements[year]={days,carryover,...(corrected?{correctedBy:'v5.44'}:{})}}
 applyOneTimeMigrations(migrated,s);
-if(typeof s.lastExternalBackupAt!=='string')s.lastExternalBackupAt='';if(typeof s.employeeName!=='string')s.employeeName='';if(typeof s.freeChristmasEve!=='boolean')s.freeChristmasEve=true;if(typeof s.freeNewYearsEve!=='boolean')s.freeNewYearsEve=true;if(typeof s.reportSignature!=='boolean')s.reportSignature=true;if(typeof s.countdownEnabled!=='boolean')s.countdownEnabled=true;if(typeof s.bookingSoundEnabled!=='boolean')s.bookingSoundEnabled=false;if(typeof s.countdownCelebratedDate!=='string')s.countdownCelebratedDate=null;if(typeof s.showWeekends!=='boolean')s.showWeekends=false;
+if(typeof s.lastExternalBackupAt!=='string')s.lastExternalBackupAt='';if(typeof s.employeeName!=='string')s.employeeName='';if(typeof s.freeChristmasEve!=='boolean')s.freeChristmasEve=true;if(typeof s.freeNewYearsEve!=='boolean')s.freeNewYearsEve=true;if(typeof s.reportSignature!=='boolean')s.reportSignature=true;if(typeof s.todayWidgetEnabled!=='boolean')s.todayWidgetEnabled=true;if(typeof s.bookingSoundEnabled!=='boolean')s.bookingSoundEnabled=false;if(typeof s.countdownCelebratedDate!=='string')s.countdownCelebratedDate=null;if(typeof s.showWeekends!=='boolean')s.showWeekends=false;
 if(!s.legacyBalanceCheckpoint&&Number.isFinite(Number(s.balanceCheckpointMinutes)))s.legacyBalanceCheckpoint={date:s.balanceCheckpointDate||'2026-07-22',minutes:Number(s.balanceCheckpointMinutes),version:s.balanceCheckpointVersion||2};
 s.startBalanceMinutes=0;s.trackingStartDate=TRACKING_START_DATE;s.calculationVersion=CALCULATION_VERSION;s.importDataVersion=IMPORT_DATA_VERSION;s.schemaVersion=CURRENT_SCHEMA;
 delete s.balanceCheckpointDate;delete s.balanceCheckpointMinutes;delete s.balanceCheckpointVersion;delete s.correction20260727Applied;
@@ -443,7 +443,7 @@ layer.appendChild(piece);
 uiState.confettiTimer=setTimeout(stopConfetti,2050);
 }
 function maybeCelebrateCountdown(snapshot){
-if(!state.settings.countdownEnabled||!snapshot?.achieved||state.settings.countdownCelebratedDate===todayKey())return;
+if(!state.settings.todayWidgetEnabled||!snapshot?.achieved||state.settings.countdownCelebratedDate===todayKey())return;
 state.settings.countdownCelebratedDate=todayKey();saveState();triggerGoalConfetti();
 }
 function updateCountdown({allowCelebrate=true}={}){
@@ -889,7 +889,7 @@ const monthKeys=[...new Set(countable.map(d=>d.date.slice(0,7)))].sort();for(con
 const yearKeys=[...new Set(countable.map(d=>Number(d.date.slice(0,4))))].sort();for(const y of yearKeys){const ss=yearResult(y);years.push([{v:y,t:'n'},DUR(ss.net),DUR(ss.target),DUR(ss.pause),DUR(ss.diff,true),DUR(ss.closing,true),{v:ss.months.reduce((n,m)=>n+m.days.filter(dr=>dr.calc.counted).length,0),t:'n'}])}
 const history=[[H('Datum'),H('Import Netto'),H('Neu Netto'),H('Delta Netto'),H('Import Soll'),H('Neu Soll'),H('Delta Soll'),H('Import Saldo'),H('Neu Saldo'),H('Delta Saldo'),H('Import Tagesstand'),H('Neu Tagesstand'),H('Delta Tagesstand'),H('Historisch einbezogen'),H('Bereinigung / Hinweis')]];
 for(const d of days.filter(x=>x.sourceYear||Number.isFinite(Number(x.excelDiffMinutes)))){const dr=dayResult(d.date),c=dr.calc,{legacyNet,legacyTarget,legacyDiff,legacyBalance,currentBalance,netDelta,targetDelta,diffDelta,balanceDelta}=reportHistoryComparison(d,dr);history.push([D(d.date),DUR(legacyNet),DUR(c.net),DUR(netDelta,true),DUR(legacyTarget),DUR(c.target),DUR(targetDelta,true),DUR(legacyDiff,true),DUR(c.diff,true),DUR(diffDelta,true),DUR(legacyBalance,true),DUR(currentBalance,true),DUR(balanceDelta,true),T(d.excelIncludedInSummary===false?'Nein':'Ja'),T(d.dataCorrection||'')])}
-const settings=[[H('Einstellung'),H('Wert')],[T('Name im Bericht'),T(state.settings.employeeName||'')],[T('Tägliche Sollzeit heute'),DUR(targetMinutesFromSettings(todayKey(),state.settings))],[T('Sollzeitregeln'),T(normalizeTargetRules(state.settings.targetRules).map(r=>`${r.from}: ${formatDuration(r.minutes,{signed:false})}`).join(' | '))],[T(`Startwert Zeitkonto am ${TRACKING_START_DATE}`),DUR(state.settings.startBalanceMinutes||0,true)],[T('Feiertagsregion heute'),T(HOLIDAY_REGIONS[holidayRegionFromSettings(todayKey(),state.settings)])],[T('Bundeslandregeln'),T(normalizeHolidayRegionRules(state.settings.holidayRegionRules).map(r=>`${r.from}: ${HOLIDAY_REGIONS[r.region]}`).join(' | '))],[T('Heiligabend frei'),T(state.settings.freeChristmasEve!==false?'Ja':'Nein')],[T('Silvester frei'),T(state.settings.freeNewYearsEve!==false?'Ja':'Nein')],[T('Countdown aktiviert'),T(state.settings.countdownEnabled!==false?'Ja':'Nein')],[T('Retro-Buchungston'),T(state.settings.bookingSoundEnabled===true?'Ja':'Nein')],[T('Unterschriftsbereich'),T(state.settings.reportSignature!==false?'Ja':'Nein')],...[...Object.entries(vacationEntitlements()).sort(([a],[b])=>a.localeCompare(b)).flatMap(([year,value])=>[[T(`Urlaubsanspruch ${year}`),{v:Math.max(0,Number(value.days)||0),t:'n'}],[T(`Urlaubsübertrag ${year}`),{v:Math.max(0,Number(value.carryover)||0),t:'n'}]])],[T('Datenschema'),{v:CURRENT_SCHEMA,t:'n'}],[T('App-Version'),T(APP_VERSION)]];
+const settings=[[H('Einstellung'),H('Wert')],[T('Name im Bericht'),T(state.settings.employeeName||'')],[T('Tägliche Sollzeit heute'),DUR(targetMinutesFromSettings(todayKey(),state.settings))],[T('Sollzeitregeln'),T(normalizeTargetRules(state.settings.targetRules).map(r=>`${r.from}: ${formatDuration(r.minutes,{signed:false})}`).join(' | '))],[T(`Startwert Zeitkonto am ${TRACKING_START_DATE}`),DUR(state.settings.startBalanceMinutes||0,true)],[T('Feiertagsregion heute'),T(HOLIDAY_REGIONS[holidayRegionFromSettings(todayKey(),state.settings)])],[T('Bundeslandregeln'),T(normalizeHolidayRegionRules(state.settings.holidayRegionRules).map(r=>`${r.from}: ${HOLIDAY_REGIONS[r.region]}`).join(' | '))],[T('Heiligabend frei'),T(state.settings.freeChristmasEve!==false?'Ja':'Nein')],[T('Silvester frei'),T(state.settings.freeNewYearsEve!==false?'Ja':'Nein')],[T('Heute-Widget aktiviert'),T(state.settings.todayWidgetEnabled!==false?'Ja':'Nein')],[T('Retro-Buchungston'),T(state.settings.bookingSoundEnabled===true?'Ja':'Nein')],[T('Unterschriftsbereich'),T(state.settings.reportSignature!==false?'Ja':'Nein')],...[...Object.entries(vacationEntitlements()).sort(([a],[b])=>a.localeCompare(b)).flatMap(([year,value])=>[[T(`Urlaubsanspruch ${year}`),{v:Math.max(0,Number(value.days)||0),t:'n'}],[T(`Urlaubsübertrag ${year}`),{v:Math.max(0,Number(value.carryover)||0),t:'n'}]])],[T('Datenschema'),{v:CURRENT_SCHEMA,t:'n'}],[T('App-Version'),T(APP_VERSION)]];
 const sheets=[['Übersicht',overview,[32,28],false],['Tagesübersicht',daily,[12,14,18,18,14,18,16,15,14,14,16,24,22,34],true],['Buchungen',bookings,[12,12,18,20,24,18,24],true],['Monatsübersicht',months,[22,16,16,16,18,28,18],true],['Jahresübersicht',years,[12,16,16,16,18,28,18],true],['Historienvergleich',history,[12,16,16,16,16,16,16,16,16,16,20,20,20,20,54],true],['Einstellungen',settings,[34,28],false]];
 const files=[];files.push({name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`});
 files.push({name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`});
@@ -994,7 +994,7 @@ $('yearReportBtn').addEventListener('click',()=>openMobileReport('year'));
 $('chartMonthMode').addEventListener('click',()=>setChartMode('month'));$('chartYearMode').addEventListener('click',()=>setChartMode('year'));$('chartHistoryMode').addEventListener('click',()=>setChartMode('history'));$('chartYear').addEventListener('change',()=>{uiState.chartSelection=null;renderOvertimeChart()});
 $('closeMobileReport').addEventListener('click',closeMobileReport);$('mobileReportPrev').addEventListener('click',()=>shiftMobileReport(-1));$('mobileReportNext').addEventListener('click',()=>shiftMobileReport(1));$('mobileReportPrint').addEventListener('click',printMobileReport);$('mobileReportShare').addEventListener('click',shareMobileReportPdf);$('closePrintPreview').addEventListener('click',closePrintPreview);$('printReportBtn').addEventListener('click',printCurrentReport);$('printBrowserBtn').addEventListener('click',()=>window.print());
 $('shareBackupBtn').addEventListener('click',sharePackage);$('fallbackJsonBtn').addEventListener('click',()=>downloadFallbackFile('json'));$('fallbackExcelBtn').addEventListener('click',()=>downloadFallbackFile('excel'));$('fallbackJsonDownload')?.addEventListener('click',()=>downloadFallbackFile('json',false));$('fallbackExcelDownload')?.addEventListener('click',()=>downloadFallbackFile('excel',false));$('backupSuccessNo').addEventListener('click',cancelBackupSuccess);$('backupSuccessYes').addEventListener('click',confirmBackupSuccess);$('jsonRestoreBtn').addEventListener('click',()=>$('restoreFile').click());$('restoreFile').addEventListener('change',e=>restoreJSON(e.target.files[0]));
-['employeeName','checkpointBalance','freeChristmasEve','freeNewYearsEve','countdownEnabled','bookingSoundEnabled','reportSignature'].forEach(id=>$(id).addEventListener('change',saveSettings));
+['employeeName','checkpointBalance','freeChristmasEve','freeNewYearsEve','todayWidgetEnabled','bookingSoundEnabled','reportSignature'].forEach(id=>$(id).addEventListener('change',saveSettings));
 updateClock();setInterval(updateClock,1000);window.addEventListener('resize',()=>{if(document.body.classList.contains('today-fixed')){renderTodayCapture(dayObject(todayKey()));updateCountdown({allowCelebrate:false})}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){uiState.widgetStatusKey=null;updateClock();renderWorkdayIssueIndicators();if(document.body.classList.contains('today-fixed'))updateCountdown()}});renderToday();
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
@@ -1135,7 +1135,7 @@ function effectiveRegionRuleToday(){return effectiveRule(normalizeHolidayRegionR
 
 function saveSettings(){
   const startBalance=parseSignedTime($('checkpointBalance').value);if(startBalance===null){showToast('Startwert im Format +HH:MM mit Minuten von 00 bis 59 eingeben');$('checkpointBalance').value=formatDuration(state.settings.startBalanceMinutes||0);return}
-  state.settings.employeeName=$('employeeName').value.trim();state.settings.startBalanceMinutes=startBalance;state.settings.trackingStartDate=TRACKING_START_DATE;state.settings.calculationVersion=CALCULATION_VERSION;state.settings.freeChristmasEve=$('freeChristmasEve').checked;state.settings.freeNewYearsEve=$('freeNewYearsEve').checked;state.settings.countdownEnabled=$('countdownEnabled').checked;state.settings.bookingSoundEnabled=$('bookingSoundEnabled').checked;state.settings.reportSignature=$('reportSignature').checked;state.settings.targetMinutes=targetMinutesFromSettings(todayKey(),state.settings);state.settings.holidayRegion=holidayRegionFromSettings(todayKey(),state.settings);ensureHolidayYears();saveState();refreshAllDerivedViews();if(!state.settings.countdownEnabled)stopConfetti();showToast('Einstellungen gespeichert');
+  state.settings.employeeName=$('employeeName').value.trim();state.settings.startBalanceMinutes=startBalance;state.settings.trackingStartDate=TRACKING_START_DATE;state.settings.calculationVersion=CALCULATION_VERSION;state.settings.freeChristmasEve=$('freeChristmasEve').checked;state.settings.freeNewYearsEve=$('freeNewYearsEve').checked;state.settings.todayWidgetEnabled=$('todayWidgetEnabled').checked;state.settings.bookingSoundEnabled=$('bookingSoundEnabled').checked;state.settings.reportSignature=$('reportSignature').checked;state.settings.targetMinutes=targetMinutesFromSettings(todayKey(),state.settings);state.settings.holidayRegion=holidayRegionFromSettings(todayKey(),state.settings);ensureHolidayYears();saveState();refreshAllDerivedViews();if(!state.settings.todayWidgetEnabled)stopConfetti();showToast('Einstellungen gespeichert');
 }
 function settingsCardDirty(){const snap=settingsCardFormSnapshot();return !!snap&&!!uiState.settingsCardBaseline&&snap!==uiState.settingsCardBaseline}
 function openSettingsCard(view){uiState.settingsCardView=view;uiState.settingsCardConfirmState=null;openModal('settingsModal');renderSettingsCard()}
@@ -1374,7 +1374,7 @@ function applyHolidaySettings(){
 }
 function renderSettings(){
   $('employeeName').value=state.settings.employeeName||'';if($('checkpointBalance'))$('checkpointBalance').value=formatDuration(state.settings.startBalanceMinutes||0);if($('startBalanceCurrentValue'))$('startBalanceCurrentValue').textContent=formatDuration(state.settings.startBalanceMinutes||0);
-  $('freeChristmasEve').checked=state.settings.freeChristmasEve!==false;$('freeNewYearsEve').checked=state.settings.freeNewYearsEve!==false;$('countdownEnabled').checked=state.settings.countdownEnabled!==false;$('bookingSoundEnabled').checked=state.settings.bookingSoundEnabled===true;$('reportSignature').checked=state.settings.reportSignature!==false;
+  $('freeChristmasEve').checked=state.settings.freeChristmasEve!==false;$('freeNewYearsEve').checked=state.settings.freeNewYearsEve!==false;$('todayWidgetEnabled').checked=state.settings.todayWidgetEnabled!==false;$('bookingSoundEnabled').checked=state.settings.bookingSoundEnabled===true;$('reportSignature').checked=state.settings.reportSignature!==false;
   const target=effectiveTargetRuleToday(),region=effectiveRegionRuleToday(),y=new Date().getFullYear(),ent=vacationEntitlementForYear(y);
   $('targetCurrentValue').textContent=`${formatDuration(target.minutes,{signed:false})} h`;$('targetCurrentSince').textContent=`Gültig seit ${formatDate(target.from,{day:'2-digit',month:'2-digit',year:'numeric'})}`;
   $('holidayRegionCurrentValue').textContent=HOLIDAY_REGIONS[region.region];$('holidayRegionCurrentSince').textContent=`Gültig seit ${formatDate(region.from,{day:'2-digit',month:'2-digit',year:'numeric'})}`;
@@ -1756,7 +1756,7 @@ function initApp(){
   renderVacationOverview();
   bindPrivateSeed();
 
-  bindUx578();if(storageNotice)setTimeout(()=>showToast(storageNotice),250);
+  bindUx579();if(storageNotice)setTimeout(()=>showToast(storageNotice),250);
 }
 
 /* V5.78 – local UI and derived, non-persistent minimum-break scenario. */
@@ -1812,19 +1812,28 @@ function widgetMode(d,v){
 function setTodayWidget(index){
  uiState.widgetIndex=Math.max(0,Math.min(3,Number(index)||0));
  renderTodayWidget(false);
+ const host=$('todayWidgetContent');
+ if(host?.clientWidth)host.scrollTo({left:uiState.widgetIndex*host.clientWidth,behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
 function widgetValue(n,signed=true){return esc(formatDuration(n,{signed}))+' h'}
 function renderTodayWidget(allowCelebrate=true){
  const card=$('workCountdown'),host=$('todayWidgetContent'),dots=$('todayWidgetDots');
  if(!card||!host||!dots)return;
+ const enabled=state.settings.todayWidgetEnabled!==false;
+ card.hidden=!enabled;
+ if(!enabled){uiState.widgetStatusKey=null;return}
  const d=dayObject(todayKey()),v=todayWidgetFacts(d),mode=widgetMode(d,v),snap=countdownSnapshot(d);
- const key=todayKey()+'|'+mode+'|'+state.settings.countdownEnabled;
- if(uiState.widgetStatusKey!==key){
-   uiState.widgetStatusKey=key;uiState.widgetIndex=mode==='free'||!state.settings.countdownEnabled?1:0;
+ const key=todayKey()+'|'+mode,reset=uiState.widgetStatusKey!==key;
+ if(reset){uiState.widgetStatusKey=key;uiState.widgetIndex=0}
+ const selected=uiState.widgetIndex||0;
+ card.classList.remove('pause-open');card.classList.remove('goal');
+ if(reset||uiState.widgetWidth!==host.clientWidth){
+   uiState.widgetWidth=host.clientWidth;
+   if(host.clientWidth)host.scrollLeft=selected*host.clientWidth;
  }
- const index=uiState.widgetIndex||0;card.hidden=false;card.classList.remove('pause-open');card.classList.toggle('goal',index===0&&snap.achieved);
  const provisional=v.active?' · vorläufig':'';
- const metric=(label,value)=>'<div class="widget-metric"><small>'+label+'</small><strong>'+value+'</strong></div>';
+ const metric=(label,value,positive=false)=>'<div class="widget-metric"><strong'+(positive&&value.startsWith('+')?' class="widget-positive"':'')+'>'+value+'</strong><small>'+label+'</small></div>';
+ for(let index=0;index<4;index++){
  let content='';
  if(index===0){
    if(mode==='absence'){
@@ -1833,7 +1842,6 @@ function renderTodayWidget(allowCelebrate=true){
      const detail=dayAbsenceCode(d)==='vacation'?'Verfügbarer Urlaub: '+esc(formatVacationDays(uiState.widgetVacation.remaining)):'Tagessoll '+widgetValue(v.target,false);
      content='<div class="widget-copy"><small>Heute</small><strong>'+esc(d.absence||'Abwesenheit')+'</strong><span>'+detail+'</span></div>'
    }
-   else if(!state.settings.countdownEnabled){content='<div class="widget-copy"><small>Tagesziel</small><strong>'+widgetValue(v.target,false)+'</strong><span>Countdown deaktiviert</span></div>'}
    else if(mode==='free'){content='<div class="widget-copy"><small>Heute</small><strong>Arbeitsfreier Tag</strong><span>Buchungen weiterhin möglich</span></div>'}
    else if(snap.achieved){content='<div class="widget-copy"><small>Tagesziel erreicht</small><strong>'+widgetValue(snap.overtime)+'</strong><span>Zusätzliche Arbeitszeit heute'+provisional+'</span></div><div class="widget-ring reached" aria-label="Tagesziel erreicht">✓</div>'}
    else if(mode==='before'){content='<div class="widget-copy"><small>Heutige Sollzeit</small><strong>'+widgetValue(v.target,false)+'</strong><span>Countdown startet mit Kommen</span></div><div class="widget-ring" style="--pct:0%">0%</div>'}
@@ -1855,14 +1863,20 @@ function renderTodayWidget(allowCelebrate=true){
    content='<div class="widget-wide"><small>Mindestpausenvergleich'+provisional+'</small><div class="widget-metrics">'+metric('Tatsächlich',v.valid?widgetValue(v.diff):'–')+metric('Hypothetisch',v.valid?widgetValue(r.shadowDiff):'–')+'</div><span class="widget-foot">Differenz: '+(v.valid?r.extra+' Min.':'–')+' · Details ›</span></div>';
  }else{
    const before=balanceBefore(todayKey());
-   content='<div class="widget-wide"><small>Arbeitszeitkonto'+provisional+'</small><div class="widget-metrics">'+metric('Vor Tagesbeginn',widgetValue(before))+metric('Inklusive heute',v.valid?widgetValue(before+v.diff):'–')+'</div></div>';
+   content='<div class="widget-wide"><small>Arbeitszeitkonto'+provisional+'</small><div class="widget-metrics">'+metric('Vor Tagesbeginn',widgetValue(before),true)+metric('Inklusive heute',v.valid?widgetValue(before+v.diff):'–',true)+'</div></div>';
  }
- if(host.dataset.content!==content){host.innerHTML=content;host.dataset.content=content}
- if(index===2){host.setAttribute('role','button');host.setAttribute('tabindex','0');host.setAttribute('aria-label','Mindestpausenvergleich heute öffnen')}else{host.removeAttribute('role');host.removeAttribute('tabindex');host.removeAttribute('aria-label')}
- if(dots.dataset.index!==String(index)){
-   dots.dataset.index=String(index);dots.querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===index));b.classList.toggle('active',i===index)});
+ const slide=$('widgetSlide'+index);
+ if(slide){
+   slide.classList.toggle('widget-goal',index===0&&snap.achieved&&mode!=='free'&&mode!=='absence');
+   if(slide.dataset.content!==content){slide.innerHTML=content;slide.dataset.content=content}
+   slide.setAttribute('aria-hidden',String(index!==selected));
+   if(index===2){slide.setAttribute('role','button');slide.setAttribute('tabindex',selected===2?'0':'-1');slide.setAttribute('aria-label','Mindestpausenvergleich heute öffnen')}
  }
- if(allowCelebrate&&snap.achieved&&state.settings.countdownEnabled)maybeCelebrateCountdown(snap);
+ }
+ if(dots.dataset.index!==String(selected)){
+   dots.dataset.index=String(selected);dots.querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===selected));b.classList.toggle('active',i===selected)});
+ }
+ if(allowCelebrate&&snap.achieved&&state.settings.todayWidgetEnabled)maybeCelebrateCountdown(snap);
 }
 function updateLiveDaySaldo(){
  const row=$('todayLiveSaldo');if(!row)return;
@@ -1951,17 +1965,19 @@ async function shareShadowPdf(){
  downloadBlob(file.name,file);
  }catch(e){showToast(e?.message||'PDF-Erstellung fehlgeschlagen')}
 }
-function bindUx578(){
+function bindUx579(){
  const card=$('workCountdown'),host=$('todayWidgetContent'),dots=$('todayWidgetDots');
  if(card&&host&&dots){
    dots.querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',()=>setTodayWidget(i)));
-   let start=null,swipedAt=0;
-   card.addEventListener('touchstart',e=>{if(e.touches.length===1)start={x:e.touches[0].clientX,y:e.touches[0].clientY};else start=null},{passive:true});
-   card.addEventListener('touchend',e=>{if(!start||!e.changedTouches.length)return;const x=e.changedTouches[0].clientX-start.x,y=e.changedTouches[0].clientY-start.y;start=null;if(Math.abs(x)>35&&Math.abs(x)>Math.abs(y)*1.3){swipedAt=Date.now();setTodayWidget((uiState.widgetIndex||0)+(x<0?1:-1))}},{passive:true});
-   const showDetail=()=>{if(uiState.widgetIndex===2&&Date.now()-swipedAt>350)openPauseComparison('day')};
-   host.addEventListener('click',showDetail);
-   host.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showDetail()}});
-   card.addEventListener('touchcancel',()=>{start=null},{passive:true});
+   let settleTimer,down=null,draggedAt=0;
+   const settle=()=>{if(!host.clientWidth||card.hidden)return;uiState.widgetIndex=Math.max(0,Math.min(3,Math.round(host.scrollLeft/host.clientWidth)));renderTodayWidget(false)};
+   host.addEventListener('scroll',()=>{clearTimeout(settleTimer);settleTimer=setTimeout(settle,150)},{passive:true});
+   host.addEventListener('touchstart',e=>{down=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
+   host.addEventListener('touchmove',e=>{if(down!==null&&e.touches.length&&Math.abs(e.touches[0].clientX-down)>10)draggedAt=Date.now()},{passive:true});
+   const showDetail=()=>{if(uiState.widgetIndex===2&&Date.now()-draggedAt>400)openPauseComparison('day')};
+   const detail=$('widgetSlide2');
+   detail?.addEventListener('click',showDetail);
+   detail?.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showDetail()}});
    card.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();setTodayWidget((uiState.widgetIndex||0)+(e.key==='ArrowRight'?1:-1))}});
  }
  document.querySelectorAll('[data-quick-pause]').forEach(b=>b.addEventListener('click',()=>{$('todayQuickPause').value=b.dataset.quickPause;$('todayQuickPause').dispatchEvent(new Event('input',{bubbles:true}))}));
