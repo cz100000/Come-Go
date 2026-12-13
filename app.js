@@ -619,6 +619,8 @@ function movePeriod86(n){
 }
 function periodValue86(n){return formatDuration(n,{signed:false})}
 function renderPeriod86(v,key){
+ const today=todayKey();if(key>today)key=today;if(key<TRACKING_START_DATE&&v!=='week')key=TRACKING_START_DATE;if(v==='week'&&key<dateKey(weekStart(TRACKING_START_DATE)))key=dateKey(weekStart(TRACKING_START_DATE));uiState.cursorDate=parseDateKey(key);
+ if(v==='week'&&uiState.weekMonth){const w=dateKey(weekStart(key)),[yy,mm]=uiState.weekMonth.split('-').map(Number),last=dateKey(new Date(yy,mm,0,12));if(w>last||addDays(parseDateKey(w),6)<uiState.weekMonth+'-01')uiState.weekMonth=null}
  const d=parseDateKey(key),y=d.getFullYear(),m=d.getMonth(),mk=y+'-'+pad(m+1),fmt=k=>formatDate(k,{day:'2-digit',month:'2-digit'}),now=todayKey();
  let r,items=[],title,subtitle='',heading,previous,next;
  if(v==='week'){
@@ -687,7 +689,7 @@ ${reviewCard}
 ${normalizeNoteText(d.note)?`<button type="button" class="additional-row additional-row-button" onclick="event.stopPropagation();openCommentEditor('${k}','direct')" aria-label="Kommentar anzeigen und bearbeiten"><span class="additional-icon note">${SVG.note||SVG.edit}</span><b>Kommentar</b><span class="additional-value comment">${esc(notePreview(d.note,92))}</span></button>`:''}
 </div>`;
 $('dayPicker').addEventListener('change',event=>{const selected=event.target.value>today?today:event.target.value;uiState.cursorDate=parseDateKey(selected);renderDayView(selected)});
-updateTimesWeekendControl(true);updateDayQuickButton();renderTimesContext();
+updateTimesWeekendControl(false);updateDayQuickButton();renderTimesContext();
 }
 function changeDay(n){
 const today=todayKey();if(n>0&&dateKey(uiState.cursorDate)>=today)return;
@@ -719,7 +721,7 @@ if(c.incomplete&&!review?.reviewed)issues.push({date:result.date,kind:'incomplet
 if((c.missing||review?.kind==='missing')&&!review?.reviewed)issues.push({date:result.date,kind:'missing',label:'Notwendige Zeitbuchung fehlt'});
 if(d.absence&&(d.entries||[]).length&&absenceDuration(d)==='full'&&dayAbsenceCode(d)!=='holiday')issues.push({date:result.date,kind:'absence-conflict',label:'Abwesenheit und Arbeitszeit gleichzeitig erfasst; Saldo prüfen'});
 if(dayAbsenceCode(d)==='vacation'&&scheduledTargetMinutes(result.date)===0)issues.push({date:result.date,kind:'vacation-conflict',label:'Urlaub an arbeitsfreiem Tag; prüfen'});
-const es=d.entries||[];if(es.some((e,i)=>i>0&&minutes(es[i-1].logged)-minutes(e.logged)>=360))issues.push({date:result.date,kind:'overnight-review',label:'Tageswechsel in Buchungsfolge; Datumszuordnung prüfen'});
+const es=d.entries||[];if(timelineRolls86(es)&&d.overnightConfirmation86?.signature!==timelineSignature86(es))issues.push({date:result.date,kind:'overnight-review',label:'Tageswechsel in Buchungsfolge; Datumszuordnung prüfen'});
 return issues;
 }
 function displayDayStatus86(d,c=calculateDay(d)){
@@ -1676,8 +1678,8 @@ function saveDayCard(){
   if(dayAbsenceCode(candidate)!=='holiday'&&candidate.absence&&absenceDuration(candidate)==='full'&&(candidate.entries||[]).length){showToast('Ganztägige Abwesenheit und Buchungen können nicht gemeinsam gespeichert werden');uiState.dayCockpit.panel='absence';renderDayCard();return}
   const calculated=calculateDay(candidate,key);if(validateEntries(candidate.entries).complete&&validateEntries(candidate.entries).plausible&&Number(candidate.pauseMinutes)>calculated.gross){showToast('Pause darf die Arbeitszeit nicht überschreiten');return}
   if(!dayCardIsDirty()){uiState.dayCardDraft=null;uiState.dayCardOriginal=null;closeModal('dayModal');refreshAllDerivedViews();showToast('Keine Änderungen vorhanden.');return}
-  const originalImport=IMPORTED_BY_DATE[key];if(uiState.dayCardDraft.__deleteAll){if(originalImport)state.days[key]={date:key,entries:[],pauseMinutes:0,absence:null,absenceCode:null,note:'',holiday:null,absenceNote:'',edited:true,importCleared:true,modifiedAt:new Date().toISOString(),archived:Number(key.slice(0,4))<new Date().getFullYear()};else delete state.days[key]}else if(originalImport&&JSON.stringify(candidate)===JSON.stringify(originalImport))state.days[key]=clone(originalImport);else{candidate.date=key;candidate.edited=true;candidate.modifiedAt=new Date().toISOString();candidate.archived=Number(key.slice(0,4))<new Date().getFullYear();state.days[key]=candidate}
-  uiState.cursorDate=parseDateKey(key);touchDay(key);uiState.dayCardDraft=null;uiState.dayCardOriginal=null;closeModal('dayModal');refreshAllDerivedViews();showToast('Tag gespeichert. Tagessaldo und Zeitkonto wurden aktualisiert.')
+  const originalImport=IMPORTED_BY_DATE[key];let next;if(uiState.dayCardDraft.__deleteAll){next=originalImport?{date:key,entries:[],pauseMinutes:0,absence:null,absenceCode:null,note:'',holiday:null,absenceNote:'',edited:true,importCleared:true,modifiedAt:new Date().toISOString(),archived:Number(key.slice(0,4))<new Date().getFullYear()}:null}else if(originalImport&&JSON.stringify(candidate)===JSON.stringify(originalImport))next=clone(originalImport);else{candidate.date=key;candidate.edited=true;candidate.modifiedAt=new Date().toISOString();candidate.archived=Number(key.slice(0,4))<new Date().getFullYear();next=candidate}
+  if(!commitUxDay(key,next))return;uiState.cursorDate=parseDateKey(key);uiState.dayCardDraft=null;uiState.dayCardOriginal=null;closeModal('dayModal');refreshAllDerivedViews();showToast('Tag gespeichert. Tagessaldo und Zeitkonto wurden aktualisiert.')
 }
 function concreteAbsenceStatus(d){
   const code=dayAbsenceCode(d),half=absenceDuration(d)==='half';
@@ -1943,8 +1945,17 @@ function initApp(){
 }
 
 /* V5.78 – local UI and derived, non-persistent minimum-break scenario. */
+function timelineSignature86(entries=[]){return JSON.stringify(entries.map(e=>[e.type,e.actual,e.logged]))}
+function timelineRolls86(entries=[]){return entries.some((e,i)=>i>0&&['actual','logged'].some(field=>isClock(entries[i-1][field])&&isClock(e[field])&&minutes(entries[i-1][field])-minutes(e[field])>=360))}
+function verifyChangedTimeline86(k,original,candidate){
+ if(!candidate)return true;const entries=candidate.entries||[],sig=timelineSignature86(entries);if(sig===timelineSignature86(original?.entries||[]))return true;
+ if(k>todayKey()&&entries.length){showToast('Zukünftige Arbeitszeitbuchungen sind gesperrt.');return false}
+ const a=normalizedEntryTimeline(entries,'actual'),l=normalizedEntryTimeline(entries,'logged');if(a?.length>1&&a.at(-1)-a[0]>1440||l?.length>1&&l.at(-1)-l[0]>1440){showToast('Buchungsfolge über 24 Stunden; bitte aufteilen.');return false}
+ if(timelineRolls86(entries)){if(!confirm('Diese Buchungsfolge enthält einen Wechsel über Mitternacht. Sind Reihenfolge und Datum korrekt? Die Arbeitszeit wird dem ausgewählten Kalendertag zugeordnet.'))return false;candidate.overnightConfirmation86={signature:sig,confirmedAt:new Date().toISOString()}}
+ else delete candidate.overnightConfirmation86;return true;
+}
 function commitUxDay(k,candidate){
- const original=state.days[k],settings=clone(state.settings);
+ const original=state.days[k],settings=clone(state.settings);if(!verifyChangedTimeline86(k,original,candidate))return false;
  if(candidate)state.days[k]=candidate;else delete state.days[k];
  state.settings.lastEditedDay=k;state.settings.lastActivityAt=new Date().toISOString();
  if(saveState())return true;
