@@ -12,7 +12,7 @@
 <link href="icon-180.png" rel="apple-touch-icon" sizes="180x180"/>
 <link href="icon-192.png" rel="icon" sizes="192x192" type="image/png"/>
 <title>Arbeitszeit PWA</title>
-<link href="./app.css?v=5.78" rel="stylesheet"/>
+<link href="./app.css?v=5.79" rel="stylesheet"/>
 </head>
 <body class="today-fixed">
 <main class="app">
@@ -24,19 +24,9 @@
 <div><b id="todayAbsenceTitle"></b><span id="todayAbsenceText"></span></div>
 <button id="todayAbsenceEdit" type="button">Bearbeiten</button>
 </section>
-<section aria-label="Heutige Zeiterfassung" class="today-primary-area">
-<div aria-label="Arbeitszeit buchen" class="punch-grid single">
-<button class="punch-btn punch-in" data-punch="in" id="punchAction" type="button">
-<span aria-hidden="true" class="punch-icon-box"><svg class="icon" viewBox="0 0 32 32"><path class="door" d="M11 5.5h12v21H11"></path><path d="M4.5 16h16M15.5 10.5 21 16l-5.5 5.5"></path></svg></span>
-<span class="label" id="punchActionLabel">Kommen</span>
-<span class="clock" id="punchActionClock">--:--</span>
-<span class="punch-status" id="punchActionStatus">Jetzt möglich</span>
-</button>
-</div>
 <section aria-label="Tageswidgets" class="work-countdown today-countdown-compact today-widget578" id="workCountdown" tabindex="0">
-<div id="todayWidgetContent" class="widget-content"></div>
+<div id="todayWidgetContent" class="widget-content" aria-label="Horizontal wischbare Ansichten"><div class="widget-slide" data-widget-page="0" id="widgetSlide0" aria-hidden="false"></div><div class="widget-slide" data-widget-page="1" id="widgetSlide1" aria-hidden="true"></div><div class="widget-slide" data-widget-page="2" id="widgetSlide2" aria-hidden="true"></div><div class="widget-slide" data-widget-page="3" id="widgetSlide3" aria-hidden="true"></div></div>
 <div class="widget-dots" id="todayWidgetDots" role="group" aria-label="Widget auswählen"><button type="button" aria-label="Tagesfortschritt" aria-pressed="true"></button><button type="button" aria-label="Heutige Arbeitszeit" aria-pressed="false"></button><button type="button" aria-label="Mindestpausenvergleich" aria-pressed="false"></button><button type="button" aria-label="Gesamtzeitkonto" aria-pressed="false"></button></div>
-</section>
 </section>
 <section aria-labelledby="capturedTitle" class="today-capture">
 <div class="capture-head">
@@ -45,8 +35,15 @@
 </div>
 <div class="capture-list" id="todayCaptureList"></div>
 </section>
-<button aria-label="Pause und Kommentar für heute" class="quick-add-btn floating-quick-add today-coffee-quick home-pressable" id="todayQuickBtn" type="button"><svg aria-hidden="true" class="coffee-glyph icon" viewBox="0 0 24 24"><path d="M5 7h11v7a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5Z"></path><path d="M16 9h2a3 3 0 0 1 0 6h-2M4 21h14"></path></svg></button>
-<button aria-label="Eintrag für heute öffnen" class="quick-add-btn floating-quick-add today-floating-quick home-pressable" id="quickAddBtn" type="button"><span aria-hidden="true" class="plus-glyph"></span></button>
+<section class="today-action-dock" aria-label="Heutige Zeiterfassung"><div class="today-secondary-actions"><button aria-label="Eintrag für heute öffnen" class="today-secondary-action home-pressable" id="quickAddBtn" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Ergänzen</span></button><button aria-label="Pause und Kommentar für heute" class="today-secondary-action home-pressable" id="todayQuickBtn" type="button"><svg aria-hidden="true" class="coffee-glyph icon" viewBox="0 0 24 24"><path d="M5 7h11v7a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5Z"></path><path d="M16 9h2a3 3 0 0 1 0 6h-2M4 21h14"></path></svg><span>Pause</span></button></div><div aria-label="Arbeitszeit buchen" class="punch-grid single">
+<button class="punch-btn punch-in" data-punch="in" id="punchAction" type="button">
+<span aria-hidden="true" class="punch-icon-box"><svg class="icon" viewBox="0 0 32 32"><path class="door" d="M11 5.5h12v21H11"></path><path d="M4.5 16h16M15.5 10.5 21 16l-5.5 5.5"></path></svg></span>
+<span class="label" id="punchActionLabel">Kommen</span>
+<span class="clock" id="punchActionClock">--:--</span>
+<span class="punch-status" id="punchActionStatus">Jetzt möglich</span>
+</button>
+</div>
+</section>
 </section>
 <section aria-label="Zeiten" class="screen" id="times">
 <header class="page-header times-page-header"><div><h1>Zeiten</h1><div class="sub">Woche, Monat und Jahr</div></div><label class="weekend-switch times-header-weekend" id="timesHeaderWeekend"><span>Wochenende</span><input aria-label="Wochenende anzeigen" id="headerWeekendToggle" type="checkbox"/><i aria-hidden="true"></i></label></header>
@@ -124,9 +121,9 @@
 <span class="settings-row-value"><strong id="startBalanceCurrentValue">+0:00 h</strong><i aria-hidden="true">›</i></span>
 </button>
 <input id="checkpointBalance" type="hidden"/>
-<label class="settings-compact-row" for="countdownEnabled">
-<span class="settings-row-copy"><b>Countdown auf der Startseite</b><small>Tagesziel und verbleibende Arbeitszeit</small></span>
-<span class="switch"><input id="countdownEnabled" type="checkbox"/><span></span></span>
+<label class="settings-compact-row" for="todayWidgetEnabled">
+<span class="settings-row-copy"><b>Heute-Widget anzeigen</b><small>Alle vier Informationsansichten einblenden</small></span>
+<span class="switch"><input id="todayWidgetEnabled" type="checkbox"/><span></span></span>
 </label>
 </section>
 <section aria-labelledby="settingsVacationHolidayTitle" class="settings-topic-card card">
@@ -373,8 +370,8 @@
 <div class="modal" id="missingBookingModal" role="dialog" aria-modal="true" aria-labelledby="missingBookingTitle"><div class="sheet unified-card-shell"><div class="unified-card-head"><span class="unified-card-head-spacer"></span><div class="unified-card-title-wrap"><h2 id="missingBookingTitle">Buchung ergänzen</h2><div class="unified-card-context" id="missingBookingContext"></div></div><button type="button" class="close-btn" data-close="missingBookingModal" aria-label="Schließen">×</button></div><div class="unified-card-body"><p id="missingBookingExisting"></p><div class="field" id="missingInField"><label for="missingIn">Kommen – tatsächlich</label><input id="missingIn" type="time"></div><div class="field"><label for="missingOut">Gehen – tatsächlich</label><input id="missingOut" type="time"></div><small>Die dokumentierte Uhrzeit wird nach der bestehenden 5-Minuten-Regel berechnet. Keine Zeit wird automatisch vorgeschlagen.</small><p class="unified-inline-error" id="missingBookingError" role="alert" hidden></p></div><div class="unified-card-footer"><button type="button" class="cancel" data-close="missingBookingModal">Abbrechen</button><button type="button" class="save" id="saveMissingBooking">Speichern</button></div></div></div>
 <div class="modal" id="shadowModal" role="dialog" aria-modal="true" aria-labelledby="shadowTitle"><div class="sheet unified-card-shell"><div class="unified-card-head"><span class="unified-card-head-spacer"></span><div class="unified-card-title-wrap"><h2 id="shadowTitle">Mindestpausenvergleich</h2><div class="unified-card-context">Unverbindliche Schattenrechnung</div></div><button type="button" class="close-btn" data-close="shadowModal" aria-label="Schließen">×</button></div><div class="unified-card-body"><div class="field"><label for="shadowPeriod">Zeitraum</label><select id="shadowPeriod"><option value="all">Gesamte Beschäftigungsdauer</option><option value="day">Tag</option><option value="week">Woche</option><option value="month">Monat</option><option value="year">Jahr</option></select></div><div class="field" id="shadowDateField" hidden><label for="shadowDate">Bezugsdatum</label><input id="shadowDate" type="date" min="2022-11-01"></div><div id="shadowResults"></div><p class="shadow-disclaimer">Die dokumentierte Nettoarbeitszeit bestimmt die Vergleichsstufe (über 6 h: 30 Min., über 9 h: 45 Min.). Bereits erfasste Pausen werden angerechnet. Historische Zeiten und reguläre Berichte bleiben unverändert. Pausenlage und Mindestabschnitte sind nicht vollständig rekonstruierbar; kein Nachweis gesetzlicher Pauseneinhaltung. Offene Tage werden nicht hypothetisch gekürzt. Tageswerte unter „Heute“ können vorläufig sein.</p></div><div class="unified-card-footer"><button class="cancel" data-close="shadowModal" type="button">Schließen</button><button class="save" id="shadowPdf" type="button">PDF teilen</button></div></div></div>
 <script src="./imported-data.js"></script>
-<script src="./private-seed.js?v=5.78"></script>
-<script src="./app.js?v=5.78"></script>
-<script src="./reporting.js?v=5.78"></script>
+<script src="./private-seed.js?v=5.79"></script>
+<script src="./app.js?v=5.79"></script>
+<script src="./reporting.js?v=5.79"></script>
 </body>
 </html>
