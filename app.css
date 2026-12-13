@@ -466,12 +466,12 @@ body.today-fixed .app{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bot
 #periodPickerModal87 button.secondary-btn{width:100%;min-height:44px;margin-top:8px}
 .period-picker-day87{border-top:1px solid var(--line);padding-top:12px}
 @media(max-width:350px){.period87-metrics b{font-size:14px}.period87-row-label b{font-size:12px}.period87-row{gap:4px;padding:5px 6px;font-size:12px}.period87-row-label{gap:4px}.period87-chart-head{font-size:9px}.times-head-actions87{gap:1px}#times .times-page-header h1{font-size:24px}}
-@media(min-height:780px) and (max-width:480px){#times[data-period="month"] .period87-list{gap:3px}#times[data-period="month"] .period87-row{min-height:44px}}
+@media(min-height:780px) and (max-width:480px){}
 
 /* V5.87 final compact sizing overrides */
 #times .times-page-header{padding:1px 0 4px!important;min-height:44px}
 #times .times-page-header h1{font-size:27px!important}
-#times[data-period="history"] .times-page-header h1{font-size:24px!important}
+
 #times[data-period="week"] #timesOpenWorkdays,#times[data-period="month"] #timesOpenWorkdays,#times[data-period="year"] #timesOpenWorkdays,
 #times[data-period="week"] #backupReminder578,#times[data-period="month"] #backupReminder578,#times[data-period="year"] #backupReminder578{display:none!important}
 #times .period87-list{gap:3px}
@@ -480,23 +480,23 @@ body.today-fixed .app{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bot
 #times .period87-metrics{margin-bottom:4px}
 #times .period87-heading{margin-top:4px}
 #times .period87-nav{margin-bottom:3px}
-#times[data-period="month"] .period87-chart svg{max-height:91px}
-body.times-shadowless:has(#times[data-period="month"].active) .app{padding-top:calc(env(safe-area-inset-top) + 3px);padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 13px)}
+
+
 @media(max-width:350px){#times .times-page-header h1{font-size:24px!important}.period87-row-label small{font-size:10px}}
 
 /* V5.87 – six month rows above bottom navigation, 44px touch targets */
-#times[data-period="month"] .times-page-header{padding:0!important;align-items:center!important}
-#times[data-period="month"] .segmented{margin-bottom:2px!important;padding:2px!important}
-#times[data-period="month"] .period87-nav{margin-bottom:1px}
-#times[data-period="month"] .period87-chart{padding:4px 8px 3px;margin-bottom:3px}
-#times[data-period="month"] .period87-chart svg{max-height:76px}
-#times[data-period="month"] .period87-saldo{min-height:27px}
-#times[data-period="month"] .period87-metrics{gap:3px;margin-bottom:3px}
-#times[data-period="month"] .period87-metrics>div{min-height:39px;padding:3px 8px}
-#times[data-period="month"] .period87-more{margin-bottom:3px}
-#times[data-period="month"] .period87-more summary{min-height:28px;padding:6px 0}
-#times[data-period="month"] .period87-heading{margin:3px 1px 3px}
-#times[data-period="month"] .period87-list{gap:2px}
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* V5.88 – spacious mobile-first period views */
 #times .times-head-actions87{display:none!important}
@@ -504,14 +504,14 @@ body.times-shadowless:has(#times[data-period="month"].active) .app{padding-top:c
 #times .segmented [data-view="history"]:not([hidden]){display:block!important;grid-column:auto}
 #times .segmented [data-view="day"]{display:none!important}
 #times .segmented button{min-width:0;min-height:44px;padding:8px 3px!important;font-size:13px}
-#times[data-period="history"] .times-page-header h1{font-size:27px!important}
+
 #times .period87-nav{margin-bottom:10px!important}
 #times .period87-chart{padding:14px 12px!important;margin-bottom:0!important;border-radius:16px 16px 0 0;border-bottom:0}
-#times .period87-chart svg,#times[data-period="month"] .period87-chart svg{max-height:none!important;height:auto!important;width:100%;aspect-ratio:320/258}
+#times .period87-chart svg,
 #times .period87-chart-head{font-size:12px;min-height:20px}
 #times .period87-chart-head b:empty{display:none}
 #times .period87-chart{display:flex;flex-direction:column}
-#times .period87-saldo{order:-1;border:0;display:grid;gap:4px;padding:0 0 9px;justify-content:start}
+#times .period87-saldo{order:-1;border:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 0 7px}
 #times .period87-saldo span{font-size:12px;font-weight:500;color:var(--muted)}
 #times .period87-saldo strong{font-size:30px}
 #times .period87-metrics{gap:0!important;background:var(--card,#fff);border:1px solid var(--line);border-top:0;border-bottom:0;border-radius:0;padding:0 12px;margin:0!important}
@@ -543,11 +543,89 @@ body.times-shadowless:has(#times[data-period="month"].active) .app{padding-top:c
 
 #times[data-period="week"] .period87-heading .weekend-row88{padding:0;margin-left:auto;justify-content:flex-end;align-items:center;font-weight:400}
 #times[data-period="week"] .period87-heading small{margin-left:8px}
-#times .period88-legend{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:11px;padding:4px 0}
-#times .period88-legend i{width:12px;height:12px;border-radius:3px;background:#e2e5e9}
+
+
 
 #times #timesChartArea .overtime-title-row{display:flex;flex-wrap:wrap;gap:8px}
 #times #timesChartArea .chart-toggle{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
 #times #timesChartArea .chart-toggle button{font-size:12px;white-space:normal}
-#times #timesChartArea .chart-item.unavailable{opacity:1;cursor:default}
-#times #timesChartArea .chart-item.unavailable .chart-bar{fill:#e2e5e9!important;opacity:1;stroke:none!important}
+
+
+
+/* V5.89 – shared mobile UI contract. Scope: presentation, no ledger changes. */
+:root{--ui-control-h:48px;--ui-hit-min:44px;--ui-radius:12px;--ui-card-radius:16px;--ui-gap:10px;--ui-chart-h:200px;--ui-history-h:235px;--ui-report-color:#397b58;--ui-report-border:#b5cfc0}
+#today .page-header,#times .page-header,#reports .page-header,#settings .page-header{min-height:44px!important;margin:0!important;padding:4px 2px 8px!important;align-items:flex-start!important}
+#today .page-header h1,#times .page-header h1,#reports .page-header h1,#settings .page-header h1{font-size:clamp(25px,7vw,29px)!important;line-height:1.1!important;font-weight:730!important}
+#times .segmented{height:auto;min-height:48px;margin:0 0 10px!important;padding:2px!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#times .segmented button{height:44px!important;min-height:44px!important;max-width:100%;border-radius:10px;font-size:13px!important}
+#times .period87-nav{min-height:48px;margin:0 0 8px!important}
+#times .period87-nav button{height:48px;min-height:44px}
+#times .period87-select small{font-size:11px}
+#times .period87-chart{padding:10px 12px 4px!important;border-radius:var(--ui-card-radius) var(--ui-card-radius) 0 0}
+#times .period87-saldo{display:flex;justify-content:space-between;align-items:center;min-height:36px;padding:0 0 6px}
+#times .period87-saldo strong{font-size:clamp(23px,6.6vw,28px);text-align:right}
+#times .period87-chart-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:6px;min-height:34px;height:34px;font-size:11px;line-height:1.2}
+#times .period87-chart-head b{max-width:none;min-width:0;font-size:10px;line-height:1.2}
+#times .period87-chart svg{height:var(--ui-chart-h)!important;max-height:var(--ui-chart-h)!important;width:100%;aspect-ratio:auto;display:block}
+#times .period87-chart svg text,#times .overtime-chart svg text{font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums}
+#times .period87-chart svg .chart-future89{fill:#8993a0}
+.chart-grid89 .chart-line89{stroke:#e1e5eb;stroke-width:.8}
+.chart-grid89 .chart-zero89{stroke:#929eac;stroke-width:1.25}
+#times .period87-metrics{grid-template-columns:minmax(0,1fr);gap:0!important}
+#times .period87-metrics>div,#times .period87-metrics>div:last-child{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:39px!important;padding:8px 0!important;grid-column:auto}
+#times .period87-metrics>div b{text-align:right;font-size:15px}
+#times .period87-more summary{min-height:44px!important;padding:12px 0!important}
+#times .period87-heading{margin:12px 2px 6px!important}
+#times .period87-row{min-height:48px!important}
+#times .period87-row:disabled>span:last-child{visibility:hidden}
+#times #accountHero87 .account-hero87{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px}
+.account-label89,.account-value89{min-width:0;display:grid;gap:4px}
+.account-value89{text-align:right}
+#times #accountHero87 .account-hero87 strong{font-size:clamp(23px,6.6vw,28px);white-space:nowrap}
+#times #timesChartArea .overtime-card{padding:12px;border-radius:16px 16px 0 0;margin-bottom:0!important;border-bottom:0}
+#times #timesChartArea .overtime-chart,#times #timesChartArea .overtime-chart svg{height:var(--ui-history-h)!important;max-height:var(--ui-history-h)!important;width:100%}
+#times #timesChartArea .chart-detail{min-height:34px;padding-top:6px}
+#times #timesChartArea .chart-detail strong{font-variant-numeric:tabular-nums;text-align:right}
+#times #timesChartArea .history-point:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+#times #timesChartArea .chart-filter[hidden],#times #timesChartArea .chart-toggle[hidden]{display:none!important}
+#times .account-year87{min-height:44px}
+#times .weekend-row88 .times-header-weekend{min-height:44px}
+.weekend-switch i{width:45px;height:29px;background:#ced3da}
+.weekend-switch i::after{width:23px;height:23px;top:3px;left:3px}
+.weekend-switch input:checked+i{background:var(--green)}
+.weekend-switch input:checked+i::after{transform:translateX(16px)}
+#times .weekend-row88 .times-header-weekend i{width:45px;height:29px}
+#times .weekend-row88 .times-header-weekend i::after{width:23px;height:23px;top:3px;left:3px}
+#times .weekend-row88 .times-header-weekend input:checked+i::after{transform:translateX(16px)}
+#times .weekend-row88 .times-header-weekend input:checked+i{background:var(--green)}
+/* All report links share one template and dimensions. */
+#times .report88,#reports .report88{width:100%;display:grid;grid-template-columns:28px minmax(0,1fr) 14px;align-items:center;gap:9px;min-height:56px;padding:10px 12px!important;margin:10px 0!important;border:1px solid var(--ui-report-border)!important;border-radius:var(--ui-radius);background:var(--card,#fff);color:var(--ui-report-color);text-align:left;box-shadow:none}
+.report88 .report-icon{background:transparent!important;color:var(--ui-report-color)!important;width:28px;height:28px;display:grid;place-items:center}
+.report88 .report-icon .icon{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#times .report88 b,#reports .report88 b{font-size:14px;color:var(--ui-report-color)}
+#times .report88 small,#reports .report88 small,.report-entry small,.action-row small{white-space:normal!important;overflow-wrap:anywhere;line-height:1.3}
+#times .shadow-entry,#reports .shadow-entry,.action-row{min-height:48px;border-radius:var(--ui-radius)}
+#today .today-secondary-action{height:var(--ui-control-h);min-height:var(--ui-control-h);border-radius:var(--ui-radius)}
+.unified-card-footer button,.canonical-card-footer button,.modal-actions button{min-height:var(--ui-control-h)!important;border-radius:var(--ui-radius)!important;padding:10px 12px!important;font-size:15px!important;white-space:normal!important;line-height:1.2!important;overflow-wrap:anywhere}
+.unified-card-footer .save,.canonical-card-footer .save,.modal-actions .save{background:var(--blue)!important;color:white!important;border-color:var(--blue)!important}
+.unified-card-footer .cancel,.canonical-card-footer .cancel,.modal-actions .cancel{background:#f2f4f7!important;color:var(--text)!important;border:1px solid var(--line)!important}
+.dialog-action,.secondary-btn,.print-action{min-height:var(--ui-control-h);border-radius:var(--ui-radius);white-space:normal;overflow-wrap:anywhere}
+.close-btn,.unified-card-back,.mobile-report-back,.mobile-period-nav button{min-width:44px;min-height:44px}
+.modal .field input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),.modal .field select,.modal .field textarea{box-sizing:border-box;min-width:0;max-width:100%;width:100%;border-radius:var(--ui-radius);font-size:16px}
+.modal .field input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),.modal .field select{min-height:48px}
+.modal .unified-card-shell,.modal .canonical-card-shell{max-width:calc(100vw - 20px)}
+.mobile-report-action{min-height:44px;min-width:44px;white-space:normal;line-height:1.15}
+.print-action-secondary{display:block!important}
+button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button:disabled{cursor:default}
+#today .widget-dots{height:24px;flex-basis:24px;gap:0}
+#today .widget-dots button{width:44px;height:24px}
+.vacation-months{bottom:0!important;gap:1px!important}
+.vacation-month.overall-bar{border-left:1px dashed #cbd2dc;border-radius:0 10px 10px 0}
+.vacation-month b{font-size:9px!important}
+.vacation-axis span{font-size:9px!important}
+@media(max-width:350px){.vacation-month b{font-size:8px!important}#times .period87-chart svg text,#times .overtime-chart svg text{font-size:11px}#times .account-year87{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.period87-chart svg *,.vacation-chart *,.weekend-switch i,.weekend-switch i::after{transition:none!important}}
+
+#times .period87-chart svg .chart-value89{font-size:10px;font-weight:650;fill:var(--text)}
+@media print{.print-action-secondary,.print-action,.mobile-report{display:none!important}}

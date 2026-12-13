@@ -88,7 +88,7 @@ function renderMobileReport(){
  if(p.kind==='overall'){$('mobileReportPeriod').textContent=p.subtitle;$('mobileReportPrev').disabled=true;$('mobileReportNext').disabled=true;}
  $('mobileReportContent').innerHTML=mobileReportHtml(p);
 }
-function printMobileReport(){return shareReportPresentation(uiState.mobilePresentation||currentMobilePresentation())}
+function printMobileReport(){showReportPresentation(uiState.mobilePresentation||currentMobilePresentation());window.print()}
 
 function pdfWrapFull(value,width,size){
  const lines=[];for(const paragraph of String(value??'').replace(/\r\n?/g,'\n').replace(/\t/g,' ').split('\n')){
