@@ -159,3 +159,5 @@ body.today-fixed .app{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bot
 @media(max-height:790px){#today .today-action-dock .punch-btn{height:115px!important}#today #workCountdown{flex-basis:90px!important;height:90px!important;min-height:90px!important;max-height:90px!important}#today .today-timeline-row{min-height:40px!important}}
 @media(max-height:700px){#today .today-page-header{padding:0 2px 5px!important}#today .today-page-header h1{font-size:26px!important}#today .today-action-dock{gap:5px;padding-top:5px}#today .today-action-dock .punch-btn{height:94px!important}#today .today-action-dock .punch-icon-box{height:23px!important}#today .today-action-dock .punch-icon-box .icon{height:23px!important}#today #workCountdown{flex-basis:83px!important;height:83px!important;min-height:83px!important;max-height:83px!important}#today .today-timeline-row{min-height:38px!important}}
 @media(prefers-reduced-motion:reduce){#today #todayWidgetContent{scroll-behavior:auto!important}}
+
+#today .widget-goal .widget-copy strong,#today .widget-positive{color:var(--green-dark)}

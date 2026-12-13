@@ -1832,7 +1832,7 @@ function renderTodayWidget(allowCelebrate=true){
    if(host.clientWidth)host.scrollLeft=selected*host.clientWidth;
  }
  const provisional=v.active?' · vorläufig':'';
- const metric=(label,value)=>'<div class="widget-metric"><strong>'+value+'</strong><small>'+label+'</small></div>';
+ const metric=(label,value,positive=false)=>'<div class="widget-metric"><strong'+(positive&&value.startsWith('+')?' class="widget-positive"':'')+'>'+value+'</strong><small>'+label+'</small></div>';
  for(let index=0;index<4;index++){
  let content='';
  if(index===0){
@@ -1863,10 +1863,11 @@ function renderTodayWidget(allowCelebrate=true){
    content='<div class="widget-wide"><small>Mindestpausenvergleich'+provisional+'</small><div class="widget-metrics">'+metric('Tatsächlich',v.valid?widgetValue(v.diff):'–')+metric('Hypothetisch',v.valid?widgetValue(r.shadowDiff):'–')+'</div><span class="widget-foot">Differenz: '+(v.valid?r.extra+' Min.':'–')+' · Details ›</span></div>';
  }else{
    const before=balanceBefore(todayKey());
-   content='<div class="widget-wide"><small>Arbeitszeitkonto'+provisional+'</small><div class="widget-metrics">'+metric('Vor Tagesbeginn',widgetValue(before))+metric('Inklusive heute',v.valid?widgetValue(before+v.diff):'–')+'</div></div>';
+   content='<div class="widget-wide"><small>Arbeitszeitkonto'+provisional+'</small><div class="widget-metrics">'+metric('Vor Tagesbeginn',widgetValue(before),true)+metric('Inklusive heute',v.valid?widgetValue(before+v.diff):'–',true)+'</div></div>';
  }
  const slide=$('widgetSlide'+index);
  if(slide){
+   slide.classList.toggle('widget-goal',index===0&&snap.achieved&&mode!=='free'&&mode!=='absence');
    if(slide.dataset.content!==content){slide.innerHTML=content;slide.dataset.content=content}
    slide.setAttribute('aria-hidden',String(index!==selected));
    if(index===2){slide.setAttribute('role','button');slide.setAttribute('tabindex',selected===2?'0':'-1');slide.setAttribute('aria-label','Mindestpausenvergleich heute öffnen')}
