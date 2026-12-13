@@ -1,3 +1,9 @@
+Arbeitszeit PWA V5.82 – aktuelle Version
+
+Installation: https://cz100000.github.io/Come-Go/
+Aktuelle Änderungsakte: AENDERUNGEN_V5_82.md. V5.82: lokale Quittiertöne, Testfunktion, richtige Installationsbezeichnung, Freischaltung nur bei Erstinstallation oder explizitem Importlink. Bestehende Installation nicht löschen; externes JSON-Backup vor dem Update.
+
+Historischer Stand (V5.75):
 Arbeitszeit PWA V5.75 – 39 Wochenstunden, sichere Datensicherung und verschlüsselter Startdatenbestand
 
 Aktueller technischer Änderungsverlauf: CHANGELOG.md (V5.73–V5.75, Prüfungen und verbindliche Entwicklungsregeln).

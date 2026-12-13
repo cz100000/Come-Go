@@ -4,7 +4,7 @@ const STORAGE_BACKUP_KEYS=[1,2,3].map(n=>`${STORAGE_KEY}-backup-${n}`);
 const STORAGE_CORRUPT_KEY=STORAGE_KEY+'-corrupt';
 const BACKUP_FORMAT='arbeitszeit-pwa-backup';
 const TRACKING_START_DATE='2022-11-01';
-const APP_VERSION='5.81';
+const APP_VERSION='5.82';
 const BASE_TARGET_MINUTES=468;
 const CURRENT_SCHEMA=14;
 const IMPORT_DATA_VERSION=5;
@@ -32,7 +32,8 @@ const uiState={
   pendingShareFiles:null,
   fallbackShareCompleted:{json:false,excel:false},
   pendingUndo:null,
-  bookingAudioContext:null,
+  bookingAudio:null,
+  bookingSoundStatus:'',
   singleEntryDate:null,
   singleEntryIndex:-1,
   chartMode:(()=>{try{const m=sessionStorage.getItem('arbeitszeit-chart-mode');return ['month','year','history'].includes(m)?m:'month'}catch(_e){return'month'}})(),
@@ -482,41 +483,69 @@ const saldo=`<div id="todayLiveSaldo" class="today-balance-row ${balanceClass}">
 $('todayCaptureList').innerHTML=`<div class="today-timeline">${empty||rows}</div>${pauseRow}${saldo}`;
 }
 function openTodayInTimes(){openDayEditor(todayKey())}
+/* V5.82: local PCM/WAV media, no network or Web Audio unlock. */
+const bookingSoundSources=new Map();
+function makeBookingTone(type){
+ const rate=24000,duration=.32,frames=Math.round(rate*duration),bytes=new Uint8Array(44+frames*2),view=new DataView(bytes.buffer);
+ const ascii=(offset,s)=>{for(let i=0;i<s.length;i++)bytes[offset+i]=s.charCodeAt(i)};
+ ascii(0,'RIFF');view.setUint32(4,bytes.length-8,true);ascii(8,'WAVE');ascii(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,rate,true);view.setUint32(28,rate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);ascii(36,'data');view.setUint32(40,frames*2,true);
+ const tones=type==='out'?[680,500]:[760,980];
+ for(let i=0;i<frames;i++){const t=i/rate,n=t<.16?0:1,local=t-n*.16;let sample=0;if(local<.135){const env=Math.min(1,local/.008,(.135-local)/.03);sample=.58*env*(.88*Math.sin(2*Math.PI*tones[n]*local)+.12*Math.sin(4*Math.PI*tones[n]*local))}view.setInt16(44+i*2,Math.round(32767*sample),true)}
+ return bytes;
+}
+function bookingToneSource(type){
+ const key=type==='out'?'out':'in';
+ if(!bookingSoundSources.has(key))bookingSoundSources.set(key,'data:audio/wav;base64,'+btoa(String.fromCharCode(...makeBookingTone(key))));
+ return bookingSoundSources.get(key);
+}
+function setBookingSoundStatus(message){uiState.bookingSoundStatus=message;const status=$('soundTestStatus');if(status)status.textContent=message}
+function stopBookingSound(){const current=uiState.bookingAudio;if(current)current.finish('cancelled')}
+function renderBookingSoundControls(){
+ const enabled=state.settings.bookingSoundEnabled===true;
+ for(const id of ['soundTestIn','soundTestOut']){const el=$(id);if(el)el.disabled=!enabled}
+ if(!enabled){stopBookingSound();setBookingSoundStatus('Buchungston zum Testen einschalten.')}
+ else if(!uiState.bookingSoundStatus||uiState.bookingSoundStatus==='Buchungston zum Testen einschalten.')setBookingSoundStatus('Kommen oder Gehen zum Testen antippen.');
+}
 function playBookingSound(type){
-if(!state.settings.bookingSoundEnabled)return;
-try{
-const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
-const c=uiState.bookingAudioContext||(uiState.bookingAudioContext=new AudioCtx());
-if(c.state==='suspended')c.resume();
-const now=c.currentTime;
-const beep=(freq,startOffset,duration,wave='sine',volume=.12)=>{
-const start=now+startOffset,osc=c.createOscillator(),gain=c.createGain();
-osc.type=wave;osc.frequency.setValueAtTime(freq,start);
-gain.gain.setValueAtTime(.0001,start);
-gain.gain.exponentialRampToValueAtTime(volume,start+.004);
-gain.gain.setValueAtTime(volume,start+duration*.42);
-gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
-osc.connect(gain).connect(c.destination);osc.start(start);osc.stop(start+duration+.01);
-};
-if(type==='in'){
-beep(760,0,.075,'sine',.13);beep(980,.07,.07,'sine',.11);
-}else{
-beep(680,0,.075,'triangle',.12);beep(500,.065,.08,'sine',.12);
+ if(!state.settings.bookingSoundEnabled)return Promise.resolve('disabled');
+ stopBookingSound();
+ // play() executes synchronously inside the actual user gesture, before await.
+ return new Promise(resolve=>{
+  let audio,session,previousType,timer,settled=false,token;
+  const finish=result=>{
+   if(settled)return;settled=true;clearTimeout(timer);
+   if(audio){audio.onended=null;audio.onerror=null;try{audio.pause()}catch(_e){}}
+   if(session&&previousType!==undefined){try{if(session.type==='playback')session.type=previousType}catch(_e){}}
+   if(uiState.bookingAudio===token)uiState.bookingAudio=null;
+   if(result==='failed')setBookingSoundStatus('Ton konnte nicht abgespielt werden. Bitte erneut testen und Medienausgabe prüfen.');
+   else if(result==='played')setBookingSoundStatus('Tonwiedergabe abgeschlossen. Hörbarkeit am iPhone prüfen.');
+   resolve(result);
+  };
+  token={finish};uiState.bookingAudio=token;
+  try{
+   try{session=navigator.audioSession;if(session){previousType=session.type;session.type='playback'}}catch(_e){}
+   audio=new Audio(bookingToneSource(type));audio.preload='auto';audio.muted=false;audio.volume=1;
+   audio.onended=()=>finish('played');audio.onerror=()=>finish('failed');
+   timer=setTimeout(()=>finish('failed'),3000);
+   const started=audio.play();if(started&&typeof started.catch==='function')started.catch(()=>finish('failed'));
+  }catch(e){console.warn('Buchungston konnte nicht wiedergegeben werden.',e);finish('failed')}
+ });
 }
-}catch(e){console.warn('Buchungston konnte nicht wiedergegeben werden.',e)}
-}
+function testBookingSound(type){if(!state.settings.bookingSoundEnabled)return;setBookingSoundStatus('Testton wird abgespielt …');return playBookingSound(type)}
 function performPunch(type){
  const k=todayKey(),before=state.days[k]?clone(state.days[k]):null,d=clone(dayObject(k)),availability=punchAvailability(d,type,hm());
  if(hasFullAbsence(d)||type!==availability.expected||!availability.allowed){renderToday();showToast('Buchung derzeit nicht möglich');return}
  const actual=hm(),logged=availability.loggedText,stamp=new Date().toISOString();
  d.entries.push({type,actual,logged,source:'capture',createdAt:stamp});d.capturedAfterImport=true;d.modifiedAt=stamp;d.archived=false;
  if(!commitUxDay(k,d))return;
- const post=JSON.stringify(state.days[k]);renderToday();
- try{navigator.vibrate?.(28)}catch(e){}playBookingSound(type);
+ const post=JSON.stringify(state.days[k]);const soundResult=playBookingSound(type);renderToday();
+ try{navigator.vibrate?.(28)}catch(e){}
  showUndoToast(`${type==='in'?'Kommen':'Gehen'} gebucht · ${logged}`,()=>{
    if(JSON.stringify(state.days[k])!==post){showToast('Der Tag wurde inzwischen verändert. Bitte Buchung bearbeiten.');return}
    if(commitUxDay(k,before)){refreshAllDerivedViews();showToast('Buchung rückgängig gemacht')}
  });
+ const undo=uiState.pendingUndo;
+ soundResult.then(result=>{if(result==='failed'&&undo&&uiState.pendingUndo===undo){const label=$('toast')?.querySelector('span');if(label)label.textContent+=' · Ton nicht verfügbar'}});
 }
 function bindPunchButton(button){
 let pointer=null,cancelled=false;
@@ -889,7 +918,7 @@ const monthKeys=[...new Set(countable.map(d=>d.date.slice(0,7)))].sort();for(con
 const yearKeys=[...new Set(countable.map(d=>Number(d.date.slice(0,4))))].sort();for(const y of yearKeys){const ss=yearResult(y);years.push([{v:y,t:'n'},DUR(ss.net),DUR(ss.target),DUR(ss.pause),DUR(ss.diff,true),DUR(ss.closing,true),{v:ss.months.reduce((n,m)=>n+m.days.filter(dr=>dr.calc.counted).length,0),t:'n'}])}
 const history=[[H('Datum'),H('Import Netto'),H('Neu Netto'),H('Delta Netto'),H('Import Soll'),H('Neu Soll'),H('Delta Soll'),H('Import Saldo'),H('Neu Saldo'),H('Delta Saldo'),H('Import Tagesstand'),H('Neu Tagesstand'),H('Delta Tagesstand'),H('Historisch einbezogen'),H('Bereinigung / Hinweis')]];
 for(const d of days.filter(x=>x.sourceYear||Number.isFinite(Number(x.excelDiffMinutes)))){const dr=dayResult(d.date),c=dr.calc,{legacyNet,legacyTarget,legacyDiff,legacyBalance,currentBalance,netDelta,targetDelta,diffDelta,balanceDelta}=reportHistoryComparison(d,dr);history.push([D(d.date),DUR(legacyNet),DUR(c.net),DUR(netDelta,true),DUR(legacyTarget),DUR(c.target),DUR(targetDelta,true),DUR(legacyDiff,true),DUR(c.diff,true),DUR(diffDelta,true),DUR(legacyBalance,true),DUR(currentBalance,true),DUR(balanceDelta,true),T(d.excelIncludedInSummary===false?'Nein':'Ja'),T(d.dataCorrection||'')])}
-const settings=[[H('Einstellung'),H('Wert')],[T('Name im Bericht'),T(state.settings.employeeName||'')],[T('Tägliche Sollzeit heute'),DUR(targetMinutesFromSettings(todayKey(),state.settings))],[T('Sollzeitregeln'),T(normalizeTargetRules(state.settings.targetRules).map(r=>`${r.from}: ${formatDuration(r.minutes,{signed:false})}`).join(' | '))],[T(`Startwert Zeitkonto am ${TRACKING_START_DATE}`),DUR(state.settings.startBalanceMinutes||0,true)],[T('Feiertagsregion heute'),T(HOLIDAY_REGIONS[holidayRegionFromSettings(todayKey(),state.settings)])],[T('Bundeslandregeln'),T(normalizeHolidayRegionRules(state.settings.holidayRegionRules).map(r=>`${r.from}: ${HOLIDAY_REGIONS[r.region]}`).join(' | '))],[T('Heiligabend frei'),T(state.settings.freeChristmasEve!==false?'Ja':'Nein')],[T('Silvester frei'),T(state.settings.freeNewYearsEve!==false?'Ja':'Nein')],[T('Heute-Widget aktiviert'),T(state.settings.todayWidgetEnabled!==false?'Ja':'Nein')],[T('Retro-Buchungston'),T(state.settings.bookingSoundEnabled===true?'Ja':'Nein')],[T('Unterschriftsbereich'),T(state.settings.reportSignature!==false?'Ja':'Nein')],...[...Object.entries(vacationEntitlements()).sort(([a],[b])=>a.localeCompare(b)).flatMap(([year,value])=>[[T(`Urlaubsanspruch ${year}`),{v:Math.max(0,Number(value.days)||0),t:'n'}],[T(`Urlaubsübertrag ${year}`),{v:Math.max(0,Number(value.carryover)||0),t:'n'}]])],[T('Datenschema'),{v:CURRENT_SCHEMA,t:'n'}],[T('App-Version'),T(APP_VERSION)]];
+const settings=[[H('Einstellung'),H('Wert')],[T('Name im Bericht'),T(state.settings.employeeName||'')],[T('Tägliche Sollzeit heute'),DUR(targetMinutesFromSettings(todayKey(),state.settings))],[T('Sollzeitregeln'),T(normalizeTargetRules(state.settings.targetRules).map(r=>`${r.from}: ${formatDuration(r.minutes,{signed:false})}`).join(' | '))],[T(`Startwert Zeitkonto am ${TRACKING_START_DATE}`),DUR(state.settings.startBalanceMinutes||0,true)],[T('Feiertagsregion heute'),T(HOLIDAY_REGIONS[holidayRegionFromSettings(todayKey(),state.settings)])],[T('Bundeslandregeln'),T(normalizeHolidayRegionRules(state.settings.holidayRegionRules).map(r=>`${r.from}: ${HOLIDAY_REGIONS[r.region]}`).join(' | '))],[T('Heiligabend frei'),T(state.settings.freeChristmasEve!==false?'Ja':'Nein')],[T('Silvester frei'),T(state.settings.freeNewYearsEve!==false?'Ja':'Nein')],[T('Heute-Widget aktiviert'),T(state.settings.todayWidgetEnabled!==false?'Ja':'Nein')],[T('Buchungsquittierton'),T(state.settings.bookingSoundEnabled===true?'Ja':'Nein')],[T('Unterschriftsbereich'),T(state.settings.reportSignature!==false?'Ja':'Nein')],...[...Object.entries(vacationEntitlements()).sort(([a],[b])=>a.localeCompare(b)).flatMap(([year,value])=>[[T(`Urlaubsanspruch ${year}`),{v:Math.max(0,Number(value.days)||0),t:'n'}],[T(`Urlaubsübertrag ${year}`),{v:Math.max(0,Number(value.carryover)||0),t:'n'}]])],[T('Datenschema'),{v:CURRENT_SCHEMA,t:'n'}],[T('App-Version'),T(APP_VERSION)]];
 const sheets=[['Übersicht',overview,[32,28],false],['Tagesübersicht',daily,[12,14,18,18,14,18,16,15,14,14,16,24,22,34],true],['Buchungen',bookings,[12,12,18,20,24,18,24],true],['Monatsübersicht',months,[22,16,16,16,18,28,18],true],['Jahresübersicht',years,[12,16,16,16,18,28,18],true],['Historienvergleich',history,[12,16,16,16,16,16,16,16,16,16,20,20,20,20,54],true],['Einstellungen',settings,[34,28],false]];
 const files=[];files.push({name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`});
 files.push({name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`});
@@ -974,7 +1003,7 @@ function closePrintPreview(){$('printPreview').classList.remove('open');$('print
 
 function init(){
 document.title=`Arbeitszeit PWA · Version ${APP_VERSION}`;
-ensureHolidayYears();saveState();setTimeout(()=>{const reportConsistency=runReportConsistencyTests();try{window.__ARBEITSZEIT_REPORT_TESTS__=reportConsistency}catch(_e){}if(!reportConsistency.ok)console.error('V5.78 Report-Konsistenzprüfung fehlgeschlagen',reportConsistency.failures)},0);
+ensureHolidayYears();saveState();setTimeout(()=>{const reportConsistency=runReportConsistencyTests();try{window.__ARBEITSZEIT_REPORT_TESTS__=reportConsistency}catch(_e){}if(!reportConsistency.ok)console.error('V'+APP_VERSION+' Report-Konsistenzprüfung fehlgeschlagen',reportConsistency.failures)},0);
 document.querySelectorAll('.tabbar button').forEach(b=>b.addEventListener('click',()=>showScreen(b.dataset.screen)));
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setTimesView(b.dataset.view)));
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>requestCloseModal(button.dataset.close)));
@@ -995,6 +1024,7 @@ $('chartMonthMode').addEventListener('click',()=>setChartMode('month'));$('chart
 $('closeMobileReport').addEventListener('click',closeMobileReport);$('mobileReportPrev').addEventListener('click',()=>shiftMobileReport(-1));$('mobileReportNext').addEventListener('click',()=>shiftMobileReport(1));$('mobileReportPrint').addEventListener('click',printMobileReport);$('mobileReportShare').addEventListener('click',shareMobileReportPdf);$('closePrintPreview').addEventListener('click',closePrintPreview);$('printReportBtn').addEventListener('click',printCurrentReport);$('printBrowserBtn').addEventListener('click',()=>window.print());
 $('shareBackupBtn').addEventListener('click',sharePackage);$('fallbackJsonBtn').addEventListener('click',()=>downloadFallbackFile('json'));$('fallbackExcelBtn').addEventListener('click',()=>downloadFallbackFile('excel'));$('fallbackJsonDownload')?.addEventListener('click',()=>downloadFallbackFile('json',false));$('fallbackExcelDownload')?.addEventListener('click',()=>downloadFallbackFile('excel',false));$('backupSuccessNo').addEventListener('click',cancelBackupSuccess);$('backupSuccessYes').addEventListener('click',confirmBackupSuccess);$('jsonRestoreBtn').addEventListener('click',()=>$('restoreFile').click());$('restoreFile').addEventListener('change',e=>restoreJSON(e.target.files[0]));
 ['employeeName','checkpointBalance','freeChristmasEve','freeNewYearsEve','todayWidgetEnabled','bookingSoundEnabled','reportSignature'].forEach(id=>$(id).addEventListener('change',saveSettings));
+$('soundTestIn')?.addEventListener('click',()=>testBookingSound('in'));$('soundTestOut')?.addEventListener('click',()=>testBookingSound('out'));
 updateClock();setInterval(updateClock,1000);window.addEventListener('resize',()=>{if(document.body.classList.contains('today-fixed')){renderTodayCapture(dayObject(todayKey()));updateCountdown({allowCelebrate:false})}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){uiState.widgetStatusKey=null;updateClock();renderWorkdayIssueIndicators();if(document.body.classList.contains('today-fixed'))updateCountdown()}});renderToday();
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
@@ -1380,7 +1410,7 @@ function renderSettings(){
   $('holidayRegionCurrentValue').textContent=HOLIDAY_REGIONS[region.region];$('holidayRegionCurrentSince').textContent=`Gültig seit ${formatDate(region.from,{day:'2-digit',month:'2-digit',year:'numeric'})}`;
   if($('holidaySettingsSummary'))$('holidaySettingsSummary').textContent=`${HOLIDAY_REGIONS[region.region]} · gesetzliche und betriebliche Feiertage`;
   if($('vacationSettingsTitle'))$('vacationSettingsTitle').textContent='Urlaubsanspruch';if($('vacationSettingsSummary'))$('vacationSettingsSummary').textContent='Anspruch und Übertrag je Kalenderjahr';if($('vacationEntitlementCurrentValue'))$('vacationEntitlementCurrentValue').textContent=formatVacationDays(ent.days+ent.carryover);
-  $('lastExternalBackup').textContent=formatExternalBackup(state.settings.lastExternalBackupAt);$('appVersion').textContent=`Version ${APP_VERSION}`;
+  $('lastExternalBackup').textContent=formatExternalBackup(state.settings.lastExternalBackupAt);$('appVersion').textContent=`Version ${APP_VERSION}`;renderBookingSoundControls();
 }
 
 
@@ -1732,29 +1762,35 @@ async function applyPrivateSeed(code){
   const payload=JSON.parse(new TextDecoder().decode(decrypted)),previous=state;
   const next=seedCandidate(payload,previous);
   state=next;try{ensureHolidayYears();if(!saveState({force:true}))throw new Error('Speichern fehlgeschlagen. Der bisherige Datenstand bleibt erhalten.')}catch(e){state=previous;calculationCache=null;calculationRevision++;throw e}
-  $('privateSeedCode').value='';closeModal('privateSeedModal');$('privateSeedBtn').hidden=true;refreshAllDerivedViews();renderVacationOverview();showToast('Aktueller Dezember-Datenbestand übernommen');
+  $('privateSeedCode').value='';closeModal('privateSeedModal');refreshAllDerivedViews();renderVacationOverview();showToast('Aktueller Dezember-Datenbestand übernommen');
  }catch(e){error.textContent=e.message||'Übernahme fehlgeschlagen';error.hidden=false}finally{button.disabled=false}
 }
-function bindPrivateSeed(){
- $('privateSeedBtn').addEventListener('click',showPrivateSeed);
+function handlePrivateSeedRequest(freshInstall=false){
+ const hash=location.hash.match(/^#seed=([a-f0-9]{64})$/i),code=hash?.[1],requested=!!hash||location.hash==='#import';
+ if(requested){try{history.replaceState(null,'',location.pathname+location.search)}catch(_e){}}
+ if(!freshInstall&&!requested)return;
+ if(state.settings.privateSeedId===PRIVATE_SEED.id){if(requested)showToast('Dezember-Datenbestand ist bereits übernommen.');return}
+ if(!seedIsPristine(state)){if(requested)showToast('Vorhandener lokaler Datenstand bleibt unverändert.');return}
+ showPrivateSeed();if(code)applyPrivateSeed(code);
+}
+function bindPrivateSeed(freshInstall=false){
  $('privateSeedApply').addEventListener('click',()=>applyPrivateSeed($('privateSeedCode').value));
  $('privateSeedCode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyPrivateSeed(e.target.value)}});
  $('privateSeedRestore').addEventListener('click',()=>{closeModal('privateSeedModal');$('jsonRestoreBtn').click()});
- const hash=location.hash.match(/^#seed=([a-f0-9]{64})$/i),code=hash?.[1];
- if(hash){try{history.replaceState(null,'',location.pathname+location.search)}catch(_e){}}
- const eligible=seedIsPristine(state);$('privateSeedBtn').hidden=!eligible;
- if(eligible){showPrivateSeed();if(code)applyPrivateSeed(code)}else if(code)showToast('Vorhandener lokaler Datenstand bleibt unverändert.');
+ window.addEventListener('hashchange',()=>handlePrivateSeedRequest(false));
+ handlePrivateSeedRequest(freshInstall);
 }
 
 
 function initApp(){
+  const freshInstall=lastSavedFingerprint===null&&!storageNotice;
   init();
   bindVacationUiEvents();
   bindExtendedUiEvents();
   bindDayMenuEvents();
   bindTodayQuickEvents();
   renderVacationOverview();
-  bindPrivateSeed();
+  bindPrivateSeed(freshInstall);
 
   bindUx579();if(storageNotice)setTimeout(()=>showToast(storageNotice),250);
 }
